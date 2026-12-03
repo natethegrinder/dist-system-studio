@@ -59,6 +59,11 @@ dist-system-studio/
    - **Mini-Lab Playground**: Offline-bundled Monaco Go Editor, side-by-side **Reference Solution Diff** (`DiffEditor`), SQLite checkpoints, fault-injection controls (`Run with -race`, `Inject 20% Packet Loss`, `Delay ms`), streaming terminal output, and one-click toggle to **Visual Execution Trace** (rendering your Go code's live `TRACE_EVENT` stream onto a Lamport Space-Time diagram).
    - **Real-World Practice Bridge**: Concrete production mappings across **Kubernetes (`etcd`, `resourceVersion`, Controller Leases)**, **LLM Inference (`vLLM` PagedAttention/APC, `SGLang` RadixAttention, Mooncake/NIXL RDMA P/D Disaggregation)**, and **Cloud Storage/Compute (`Spark`, `S3`, `Azure Storage`)**.
 
+3. **Readings, Notes & AI Mode**:
+   - Every lesson lists clickable source links (MIT paper/lab/lecture notes and production references) from `lesson.json` `readings`, also appended to the MDX as *Official Readings & Paper Links*.
+   - **Notes** is a MarkText-style editor: type directly in rendered mode (`#`, `**bold**`, `` `code` ``, fences, `- [ ]` tasks, `/` block menu), or switch to Split / raw `.md`. Autosaves to SQLite.
+   - **AI Mode** prompts your *local* `agy` (found on `PATH`, `~/.local/bin/agy`, or `AGY_BIN`). Each session maps to one resumable `agy` conversation; lesson context is optional per prompt, and answers can be appended to Notes. See `docs/architecture/decisions/0001-agy-headless-bridge.md`.
+
 2. **Automated Verification Suite**:
 ```bash
 make test

@@ -18,6 +18,7 @@ import type {
 import { PlayerHeader } from '@/components/player/PlayerHeader';
 import { CourseSidebar } from '@/components/player/CourseSidebar';
 import { NotesDrawer } from '@/components/player/NotesDrawer';
+import { AgyPanel } from '@/components/player/AgyPanel';
 import { ConceptTab } from '@/components/player/ConceptTab';
 import { PlaygroundTab } from '@/components/player/PlaygroundTab';
 import { PracticeBridgeTab } from '@/components/player/PracticeBridgeTab';
@@ -36,6 +37,7 @@ export default function LessonPlayerPage() {
   );
   const [lesson, setLesson] = useState<LessonDetail | null>(null);
   const [noteContent, setNoteContent] = useState<string>('');
+  const [agyOpen, setAgyOpen] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('concept');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [notesOpen, setNotesOpen] = useState<boolean>(false);
@@ -164,6 +166,8 @@ export default function LessonPlayerPage() {
         onToggleComplete={() => persistProgress({ completed: !isCompleted })}
         notesOpen={notesOpen}
         onToggleNotes={() => setNotesOpen((o) => !o)}
+        agyOpen={agyOpen}
+        onToggleAgy={() => setAgyOpen((o) => !o)}
         daemonHealth={daemonHealth}
       />
 
@@ -272,11 +276,24 @@ export default function LessonPlayerPage() {
         </main>
 
         {/* Right Study Notes Drawer */}
+        {agyOpen && lesson && (
+          <AgyPanel
+            lesson={lesson}
+            labId={lesson.summary.labId}
+            onClose={() => setAgyOpen(false)}
+            onAppendToNotes={(md) => {
+              setNoteContent((prev) => prev + md);
+              setNotesOpen(true);
+            }}
+          />
+        )}
+
         {notesOpen && lesson && (
           <NotesDrawer
             lessonId={lesson.summary.id}
             lessonTitle={lesson.summary.title}
-            initialContent={noteContent}
+            content={noteContent}
+            onContentChange={setNoteContent}
             onClose={() => setNotesOpen(false)}
           />
         )}

@@ -1,4 +1,8 @@
 import type {
+  AgyMessage,
+  AgySession,
+  AgyStatus,
+  AgyToolEvent,
   CourseManifest,
   DaemonHealth,
   LessonDetail,
@@ -123,6 +127,120 @@ export async function fetchSolutionFiles(labId: string): Promise<{
 }> {
   return requestJSON(`/api/workspace/${labId}/solution`);
 }
+
+// ==================== Local `agy` AI Mode Plugin APIs ====================
+
+export async function fetchAgyStatus(): Promise<AgyStatus> {
+  return requestJSON<AgyStatus>('/api/agy/status');
+}
+
+export async function fetchAgySessions(
+  lessonId?: string
+): Promise<{ sessions: AgySession[] }> {
+  const qs = lessonId ? `?lessonId=${encodeURIComponent(lessonId)}` : '';
+  return requestJSON(`/api/agy/sessions${qs}`);
+}
+
+export async function createAgySession(payload: {
+  title?: string;
+  lessonId?: string;
+  model?: string;
+  effort?: string;
+}): Promise<{ session: AgySession; messages: AgyMessage[] }> {
+  return requestJSON('/api/agy/sessions', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchAgySessionDetail(
+  sessionId: string
+): Promise<{ session: AgySession; messages: AgyMessage[] }> {
+  return requestJSON(`/api/agy/sessions/${sessionId}`);
+}
+
+export async function deleteAgySession(sessionId: string): Promise<void> {
+  await requestJSON(`/api/agy/sessions/${sessionId}`, { method: 'DELETE' });
+}
+
+export interface AgyChatWSConfig {
+  sessionId: string;
+  prompt: string;
+  contextNote?: string;
+  model?: string;
+  effort?: string;
+  labId?: string;
+  onUserSaved?: (msg: AgyMessage) => void;
+  onInit?: (agyConvId: string) => void;
+  onDelta: (delta: string) => void;
+  onTool?: (tool: AgyToolEvent) => void;
+  onComplete: (payload: {
+    agyConversationId: string;
+    message: AgyMessage;
+    durationMs: number;
+    totalTokens: number;
+  }) => void;
+  onError: (errMsg: string) => void;
+}
+
+export function startAgyChatWebSocket(cfg: AgyChatWSConfig): WebSocket {
+  const ws = new WebSocket(`${DAEMON_WS_URL}/ws/agy/chat/${cfg.sessionId}`);
+
+  ws.onopen = () => {
+    ws.send(
+      JSON.stringify({
+        prompt: cfg.prompt,
+        contextNote: cfg.contextNote || '',
+        model: cfg.model || '',
+        effort: cfg.effort || '',
+        labId: cfg.labId || '',
+      })
+    );
+  };
+
+  ws.onmessage = (ev) => {
+    try {
+      const msg = JSON.parse(ev.data);
+      switch (msg.type) {
+        case 'user_saved':
+          if (msg.message && cfg.onUserSaved) cfg.onUserSaved(msg.message);
+          break;
+        case 'init':
+          if (msg.agyConversationId && cfg.onInit) {
+            cfg.onInit(msg.agyConversationId);
+          }
+          break;
+        case 'delta':
+          if (msg.delta) cfg.onDelta(String(msg.delta));
+          break;
+        case 'tool':
+          if (msg.tool && cfg.onTool) cfg.onTool(msg.tool as AgyToolEvent);
+          break;
+        case 'complete':
+          cfg.onComplete({
+            agyConversationId: String(msg.agyConversationId || ''),
+            message: msg.message as AgyMessage,
+            durationMs: Number(msg.durationMs ?? 0),
+            totalTokens: Number(msg.totalTokens ?? 0),
+          });
+          break;
+        case 'error':
+          cfg.onError(msg.message || 'agy execution failed');
+          break;
+      }
+    } catch {
+      // ignore malformed frame
+    }
+  };
+
+  ws.onerror = () => {
+    cfg.onError('WebSocket connection to local Go daemon (:8080) failed.');
+  };
+
+  return ws;
+}
+
+// ==================== Mini-Lab Test Runner WebSocket ====================
 
 export interface LabRunWSConfig {
   labId: string;

@@ -49,7 +49,15 @@ export interface BridgeCard {
   keyTakeaways: string[];
 }
 
+export interface ReadingLink {
+  title: string;
+  venue?: string;
+  url: string;
+  category?: 'mit-paper' | 'mit-lecture' | 'production' | string;
+}
+
 export interface LessonMeta {
+  readings?: ReadingLink[];
   invariants: string[];
   bridgeCards: BridgeCard[];
   quiz: QuizQuestion[];
@@ -159,4 +167,43 @@ export interface DaemonHealth {
   curriculumRoot: string;
   dbPath: string;
   timestamp: string;
+}
+
+export interface AgyModelOption {
+  id: string;
+  label: string;
+}
+
+export interface AgyStatus {
+  available: boolean;
+  binaryPath?: string;
+  error?: string;
+  models: AgyModelOption[];
+}
+
+export interface AgySession {
+  id: string;
+  agyConversationId: string;
+  title: string;
+  lessonId: string;
+  model: string;
+  effort: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AgyToolEvent {
+  toolName: string;
+  state: string;
+}
+
+export interface AgyMessage {
+  id: number;
+  sessionId: string;
+  role: 'user' | 'assistant';
+  content: string;
+  toolsJson?: string;
+  durationMs?: number;
+  tokensTotal?: number;
+  createdAt: string;
 }

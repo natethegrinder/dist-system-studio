@@ -48,5 +48,25 @@
       "answerIndex": 1,
       "explanation": "Decoupling data flow from control flow lets clients pipeline 64MB writes at full NIC line rate while relying on the Primary leaseholder solely to pick a consistent serial order."
     }
+  ],
+  "readings": [
+    {
+      "title": "The Google File System \u2014 Ghemawat, Gobioff & Leung (SOSP '03)",
+      "venue": "MIT 6.5840 Paper",
+      "url": "https://pdos.csail.mit.edu/6.824/papers/gfs.pdf",
+      "category": "mit-paper"
+    },
+    {
+      "title": "MIT 6.5840 Lecture 3 Notes: GFS Case Study",
+      "venue": "MIT PDOS",
+      "url": "https://pdos.csail.mit.edu/6.824/notes/l-gfs.txt",
+      "category": "mit-lecture"
+    },
+    {
+      "title": "Windows Azure Storage: A Highly Available Cloud Storage Service with Strong Consistency (SOSP '11)",
+      "venue": "Production Bridge",
+      "url": "https://dl.acm.org/doi/10.1145/2043556.2043571",
+      "category": "production"
+    }
   ]
 }

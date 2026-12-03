@@ -61,5 +61,25 @@
       "answerIndex": 1,
       "explanation": "A synchronous Clerk only advances from SeqNum N-1 to N after receiving the reply for N-1, so N-1 can never be retried by that Clerk again."
     }
+  ],
+  "readings": [
+    {
+      "title": "MIT 6.5840 Lecture 2 Notes: RPC and Threads in Go",
+      "venue": "MIT PDOS",
+      "url": "https://pdos.csail.mit.edu/6.824/notes/l-rpc.txt",
+      "category": "mit-lecture"
+    },
+    {
+      "title": "MIT 6.5840 Lab 2: Key/Value Server & Duplicate RPC Detection",
+      "venue": "MIT Lab Spec",
+      "url": "https://pdos.csail.mit.edu/6.824/labs/lab-kvsrv1.html",
+      "category": "mit-paper"
+    },
+    {
+      "title": "The Go Memory Model & Data Race Detector Guide",
+      "venue": "Go Official Docs",
+      "url": "https://go.dev/ref/mem",
+      "category": "production"
+    }
   ]
 }

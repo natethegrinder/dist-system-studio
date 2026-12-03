@@ -30,3 +30,8 @@
 
 ## Deadlock Traps to Avoid
 - **Never block `PullShard` RPC handlers waiting on Raft commits** if both groups are mutually pulling shards from each other in the same config step (`GID 101 <-> GID 102`)! Serve `PullShard` directly from the immutable `Frozen` snapshot stored in memory under lock.
+
+## Official Readings & Paper Links
+
+- [MIT 6.5840 Lab 5 Complete Specification](https://pdos.csail.mit.edu/6.824/labs/lab-shard1.html) — *MIT Lab Spec*
+- [CockroachDB Architecture: Distribution & Multi-Raft Layer](https://www.cockroachlabs.com/docs/stable/architecture/distribution-layer) — *Reference Docs*

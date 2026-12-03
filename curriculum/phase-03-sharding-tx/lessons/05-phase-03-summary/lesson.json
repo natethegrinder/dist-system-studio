@@ -46,5 +46,19 @@
       "answerIndex": 1,
       "explanation": "FaRM pioneered kernel-bypass one-sided RDMA DMAs with optimistic completion/version checks\u2014the exact architecture of modern RDMA KV transfer engines."
     }
+  ],
+  "readings": [
+    {
+      "title": "MIT 6.5840 Lecture 14 Notes: Optimistic Concurrency & FaRM RDMA",
+      "venue": "MIT PDOS",
+      "url": "https://pdos.csail.mit.edu/6.824/notes/l-farm.txt",
+      "category": "mit-lecture"
+    },
+    {
+      "title": "TiKV Deep Dive: Multi-Raft & Dynamic Region Splitting",
+      "venue": "Production Bridge",
+      "url": "https://tikv.org/deep-dive/scalability/multi-raft/",
+      "category": "production"
+    }
   ]
 }

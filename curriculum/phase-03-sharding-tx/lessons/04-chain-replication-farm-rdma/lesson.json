@@ -46,5 +46,25 @@
       "answerIndex": 1,
       "explanation": "Kernel-bypass + zero remote CPU involvement cuts latency to ~2\u20135 microseconds and avoids perturbing tight CPU/GPU scheduling loops."
     }
+  ],
+  "readings": [
+    {
+      "title": "Object Storage on CRAQ: High-Throughput Chain Replication for Read-Mostly Workloads (USENIX '09)",
+      "venue": "MIT 6.5840 Paper",
+      "url": "https://pdos.csail.mit.edu/6.824/papers/craq.pdf",
+      "category": "mit-paper"
+    },
+    {
+      "title": "No Compromises: Distributed Transactions with Consistency, Availability, and Performance \u2014 FaRM (SOSP '15)",
+      "venue": "MIT 6.5840 Paper",
+      "url": "https://pdos.csail.mit.edu/6.824/papers/farm-2015.pdf",
+      "category": "mit-paper"
+    },
+    {
+      "title": "NVIDIA NIXL (Inference Xfer Library) \u2014 Zero-Copy GPUDirect RDMA KV Transfer",
+      "venue": "Production Bridge",
+      "url": "https://github.com/ai-dynamo/nixl",
+      "category": "production"
+    }
   ]
 }

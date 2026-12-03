@@ -61,5 +61,25 @@
       "answerIndex": 2,
       "explanation": "Once deterministic Map #2 reaches StatusCompleted, accepting a second report would double-count every key in Split #2."
     }
+  ],
+  "readings": [
+    {
+      "title": "MapReduce: Simplified Data Processing on Large Clusters (OSDI '04)",
+      "venue": "MIT 6.5840 Paper",
+      "url": "https://pdos.csail.mit.edu/6.824/papers/mapreduce.pdf",
+      "category": "mit-paper"
+    },
+    {
+      "title": "MIT 6.5840 Lecture 1 Notes & Lab 1: MapReduce Specification",
+      "venue": "MIT PDOS",
+      "url": "https://pdos.csail.mit.edu/6.824/labs/lab-mr.html",
+      "category": "mit-lecture"
+    },
+    {
+      "title": "Resilient Distributed Datasets: Fault-Tolerant In-Memory Cluster Computing (Apache Spark, NSDI '12)",
+      "venue": "Production Bridge",
+      "url": "https://pdos.csail.mit.edu/6.824/papers/zaharia-spark.pdf",
+      "category": "production"
+    }
   ]
 }

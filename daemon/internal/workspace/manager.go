@@ -66,8 +66,17 @@ type BridgeCard struct {
 	KeyTakeaways []string `json:"keyTakeaways"`
 }
 
+// ReadingLink points to an authoritative MIT paper, lecture note, or production reference.
+type ReadingLink struct {
+	Title    string `json:"title"`
+	Venue    string `json:"venue,omitempty"`
+	URL      string `json:"url"`
+	Category string `json:"category,omitempty"`
+}
+
 // LessonMeta holds structured JSON metadata stored alongside concept.mdx & bridge.mdx.
 type LessonMeta struct {
+	Readings    []ReadingLink  `json:"readings"`
 	Invariants  []string       `json:"invariants"`
 	BridgeCards []BridgeCard   `json:"bridgeCards"`
 	Quiz        []QuizQuestion `json:"quiz"`

@@ -1,7 +1,15 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { BookMarked, CheckCircle2, HelpCircle, ShieldCheck, XCircle } from 'lucide-react';
+import {
+  BookMarked,
+  CheckCircle2,
+  ExternalLink,
+  FileText,
+  HelpCircle,
+  ShieldCheck,
+  XCircle,
+} from 'lucide-react';
 import type { LessonDetail } from '@/types/studio';
 import { MdxRenderer } from '@/components/mdx/MdxRenderer';
 
@@ -20,6 +28,7 @@ export function ConceptTab({ lesson, onQuizCompleted }: Props) {
   }, [lesson.summary.id]);
 
   const quiz = lesson.meta?.quiz || [];
+  const readings = lesson.meta?.readings || [];
 
   const handleCheckQuiz = () => {
     setSubmitted(true);
@@ -32,15 +41,64 @@ export function ConceptTab({ lesson, onQuizCompleted }: Props) {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-12">
-      {/* Paper Reference & Key Invariants Banner */}
-      <div className="rounded-xl border border-ps-border bg-ps-surface p-5">
-        {lesson.summary.paperRef && (
-          <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-ps-accent/40 bg-ps-accent/10 px-3 py-1 text-xs font-medium text-amber-200">
-            <BookMarked className="h-3.5 w-3.5 text-ps-accent" />
-            <span>{lesson.summary.paperRef}</span>
+      {/* Paper Reference, Clickable Reading Links & Core Invariants */}
+      <div className="rounded-xl border border-ps-border bg-ps-surface p-5 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {lesson.summary.paperRef && (
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-ps-accent/40 bg-ps-accent/10 px-3 py-1 text-xs font-medium text-amber-200">
+              <BookMarked className="h-3.5 w-3.5 text-ps-accent" />
+              <span>{lesson.summary.paperRef}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Clickable Primary & Production Reading Links */}
+        {readings.length > 0 && (
+          <div>
+            <div className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-cyan-300">
+              <FileText className="h-4 w-4" />
+              Source Papers, MIT Notes & Spec Links
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+              {readings.map((r, i) => {
+                const badgeColor =
+                  r.category === 'mit-paper'
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                    : r.category === 'mit-lecture'
+                    ? 'bg-sky-500/20 text-sky-300 border-sky-500/30'
+                    : 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/30';
+                return (
+                  <a
+                    key={`${r.url}-${i}`}
+                    href={r.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex flex-col justify-between rounded-lg border border-ps-border bg-[#0d111a] p-3 transition hover:border-cyan-400/70 hover:bg-[#111726]"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${badgeColor}`}
+                        >
+                          {r.venue || 'Reading'}
+                        </span>
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-400 transition group-hover:text-cyan-300" />
+                      </div>
+                      <div className="mt-2 text-xs font-semibold leading-snug text-slate-100 group-hover:text-cyan-200">
+                        {r.title}
+                      </div>
+                    </div>
+                    <div className="mt-2 truncate font-mono text-[10px] text-slate-400">
+                      {r.url}
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
           </div>
         )}
 
+        {/* Core Invariants */}
         {lesson.meta?.invariants && lesson.meta.invariants.length > 0 && (
           <div>
             <div className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300">

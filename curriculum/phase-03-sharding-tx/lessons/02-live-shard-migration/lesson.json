@@ -47,5 +47,25 @@
       "answerIndex": 1,
       "explanation": "Without migrating the deduplication table, an in-flight retry crossing a configuration boundary executes a second time on the new owner!"
     }
+  ],
+  "readings": [
+    {
+      "title": "MIT 6.5840 Lab 5B: Live Shard Migration & Garbage Collection",
+      "venue": "MIT Lab Spec",
+      "url": "https://pdos.csail.mit.edu/6.824/labs/lab-shard1.html",
+      "category": "mit-paper"
+    },
+    {
+      "title": "DistServe: Disaggregating Prefill and Decoding for Goodput-Optimized LLM Serving (OSDI '24)",
+      "venue": "AI Infra Paper",
+      "url": "https://arxiv.org/abs/2401.09670",
+      "category": "production"
+    },
+    {
+      "title": "Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving (FAST '25)",
+      "venue": "AI Infra Paper",
+      "url": "https://arxiv.org/abs/2407.00079",
+      "category": "production"
+    }
   ]
 }

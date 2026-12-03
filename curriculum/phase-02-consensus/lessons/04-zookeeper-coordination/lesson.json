@@ -47,5 +47,25 @@
       "answerIndex": 1,
       "explanation": "Local follower reads avoid leader bottlenecks and quorum RTTs at the trade-off of potentially returning slightly stale values unless preceded by sync()."
     }
+  ],
+  "readings": [
+    {
+      "title": "ZooKeeper: Wait-Free Coordination for Internet-Scale Systems (USENIX ATC '10)",
+      "venue": "MIT 6.5840 Paper",
+      "url": "https://pdos.csail.mit.edu/6.824/papers/zookeeper.pdf",
+      "category": "mit-paper"
+    },
+    {
+      "title": "MIT 6.5840 Lecture 9 Notes: ZooKeeper Case Study",
+      "venue": "MIT PDOS",
+      "url": "https://pdos.csail.mit.edu/6.824/notes/l-zookeeper.txt",
+      "category": "mit-lecture"
+    },
+    {
+      "title": "Kubernetes API Concepts: Efficient Detection of Changes (Watches & resourceVersion)",
+      "venue": "Production Bridge",
+      "url": "https://kubernetes.io/docs/reference/using-api/api-concepts/#efficient-detection-of-changes",
+      "category": "production"
+    }
   ]
 }

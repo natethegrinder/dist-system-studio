@@ -36,3 +36,8 @@
 - [ ] **Skewed RAG Workload Benchmark**: Achieves **>80% KV block hit rate** vs. `<15%` under Round-Robin across 8 workers.
 - [ ] **Hot-Prefix Burst Guard**: Under 200 concurrent requests to the exact same 16k prompt, P99 TTFT stays within `1.4x` of unloaded single-GPU TTFT by spilling cleanly to a 2nd/3rd replica rather than queueing 200-deep on 1 GPU.
 - [ ] **Zero Data Races**: Passes `go test -race -count=5 ./...` under concurrent routing, heartbeats, and node crashes.
+
+## Official Readings & Paper Links
+
+- [SGLang Model Gateway / Router Source Architecture (sgl-router)](https://github.com/sgl-project/sglang/tree/main/sgl-router) — *Reference Codebase*
+- [Kubernetes Gateway API Inference Extension (Endpoint Picker in Go)](https://gateway-api-inference-extension.sigs.k8s.io/) — *Reference Codebase*

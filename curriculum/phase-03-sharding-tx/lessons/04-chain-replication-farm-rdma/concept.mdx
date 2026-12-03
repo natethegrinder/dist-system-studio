@@ -11,3 +11,9 @@ In Raft, the Leader fans out every `AppendEntries` payload to $N-1$ followers—
 Standard TCP RPC latency (`~100–300µs`) is dominated by OS kernel interrupts, socket copies, and thread context switches. **FaRM** uses **RDMA (Remote Direct Memory Access)** over RoCE/InfiniBand (`~2–5µs`!):
 - **One-Sided RDMA Reads** fetch memory structs directly from a remote server's pinned DRAM via its SmartNIC—**zero remote CPU cycles**!
 - **Optimistic Concurrency Control (OCC)**: Reads check per-cache-line 64-bit version numbers before and after RDMA DMAs to detect torn concurrent writes without read locks.
+
+## Official Readings & Paper Links
+
+- [Object Storage on CRAQ: High-Throughput Chain Replication for Read-Mostly Workloads (USENIX '09)](https://pdos.csail.mit.edu/6.824/papers/craq.pdf) — *MIT 6.5840 Paper*
+- [No Compromises: Distributed Transactions with Consistency, Availability, and Performance — FaRM (SOSP '15)](https://pdos.csail.mit.edu/6.824/papers/farm-2015.pdf) — *MIT 6.5840 Paper*
+- [NVIDIA NIXL (Inference Xfer Library) — Zero-Copy GPUDirect RDMA KV Transfer](https://github.com/ai-dynamo/nixl) — *Production Bridge*

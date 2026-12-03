@@ -46,5 +46,25 @@
       "answerIndex": 1,
       "explanation": "Separating safety invariants from performance hints lets routers run lock-free in nanoseconds while workers validate actual local HBM blocks."
     }
+  ],
+  "readings": [
+    {
+      "title": "MIT 6.5840 Lecture Notes: Linearizability & Consistency Models",
+      "venue": "MIT PDOS",
+      "url": "https://pdos.csail.mit.edu/6.824/notes/l-linearizability.txt",
+      "category": "mit-lecture"
+    },
+    {
+      "title": "Don't Settle for Eventual: Scalable Causal Consistency for Wide-Area Storage with COPS (SOSP '11)",
+      "venue": "MIT 6.5840 Paper",
+      "url": "https://dl.acm.org/doi/10.1145/2043556.2043593",
+      "category": "mit-paper"
+    },
+    {
+      "title": "Porcupine: A Fast Linearizability Checker in Go (used in MIT 6.5840 Labs)",
+      "venue": "MIT Tooling",
+      "url": "https://github.com/anishathalye/porcupine",
+      "category": "production"
+    }
   ]
 }

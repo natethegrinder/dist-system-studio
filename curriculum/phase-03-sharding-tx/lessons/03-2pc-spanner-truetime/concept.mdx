@@ -13,3 +13,9 @@ How do `99%` read-only transactions read a globally consistent snapshot across 5
 - GPS receivers + rubidium atomic clocks bound clock uncertainty $\epsilon \le 3\text{--}7\text{ms}$.
 - When a Read-Write transaction picks commit timestamp $s = TT.\text{now}().\text{latest}$, the leader **waits until $TT.\text{now}().\text{earliest} > s$** (*Commit-Wait*, $\approx 2\epsilon$) before releasing locks or replying!
 - Result: If $T_2$ starts in real wall-clock time after $T_1$ finishes, **$s_2 > s_1$ is guaranteed mathematically**, allowing lock-free snapshot reads at $TT.\text{now}().\text{latest}$ on any up-to-date replica!
+
+## Official Readings & Paper Links
+
+- [Spanner: Google's Globally-Distributed Database — Corbett et al. (OSDI '12)](https://pdos.csail.mit.edu/6.824/papers/spanner.pdf) — *MIT 6.5840 Paper*
+- [MIT 6.5840 Lecture 12 & 13 Notes: Distributed Transactions & Spanner](https://pdos.csail.mit.edu/6.824/notes/l-spanner.txt) — *MIT PDOS*
+- [Living Without Atomic Clocks: CockroachDB's Hybrid Logical Clocks](https://www.cockroachlabs.com/blog/living-without-atomic-clocks/) — *Production Bridge*

@@ -21,3 +21,9 @@ Consensus replicates faults; **Sharding** partitions load. A sharded storage eng
 
 In Go, iterating `for gid := range groups` randomizes iteration order on every run. If Replica 0 of your Raft-backed `ShardController` iterates `[101, 102]` while Replica 1 iterates `[102, 101]`, **their replicated state machines diverge immediately despite having identical Raft logs!**
 Always extract keys into a slice, call `sort.Ints(gids)`, and compute deterministic quotas (`NShards / len(gids)` with remainder assigned to lowest GIDs).
+
+## Official Readings & Paper Links
+
+- [MIT 6.5840 Lab 5: Sharded Key/Value Service & ShardController](https://pdos.csail.mit.edu/6.824/labs/lab-shard1.html) — *MIT Lab Spec*
+- [Consistent Hashing and Random Trees — Karger et al. (STOC '97)](https://dl.acm.org/doi/10.1145/258533.258660) — *Foundational Paper*
+- [Consistent Hashing with Bounded Loads — Mirrokni et al. (Google Research)](https://arxiv.org/abs/1608.01350) — *Production Bridge*

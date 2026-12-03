@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { MDXRemote, type MDXRemoteSerializeResult } from 'next-mdx-remote';
 import { serialize } from 'next-mdx-remote/serialize';
 import remarkGfm from 'remark-gfm';
-import { ShieldAlert } from 'lucide-react';
+import { ExternalLink, ShieldAlert } from 'lucide-react';
 
 function InvariantCallout({
   title,
@@ -26,6 +26,17 @@ function InvariantCallout({
 
 const mdxComponents = {
   InvariantCallout,
+  a: (props: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
+    <a
+      {...props}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1 font-medium text-cyan-300 underline decoration-cyan-500/50 underline-offset-2 transition hover:text-cyan-200 hover:decoration-cyan-300"
+    >
+      <span>{props.children}</span>
+      <ExternalLink className="inline h-3 w-3 shrink-0 opacity-80" />
+    </a>
+  ),
   h1: (props: React.HTMLAttributes<HTMLHeadingElement>) => (
     <h1
       className="mb-4 text-2xl font-bold tracking-tight text-white"
@@ -69,7 +80,9 @@ const mdxComponents = {
     />
   ),
   code: (props: React.HTMLAttributes<HTMLElement>) => {
-    const isBlock = typeof props.className === 'string' && props.className.includes('language-');
+    const isBlock =
+      typeof props.className === 'string' &&
+      props.className.includes('language-');
     if (isBlock) {
       return <code {...props} />;
     }
@@ -82,7 +95,10 @@ const mdxComponents = {
   },
   table: (props: React.HTMLAttributes<HTMLTableElement>) => (
     <div className="my-5 overflow-x-auto rounded-lg border border-ps-border">
-      <table className="w-full border-collapse text-left text-xs text-slate-300" {...props} />
+      <table
+        className="w-full border-collapse text-left text-xs text-slate-300"
+        {...props}
+      />
     </div>
   ),
   thead: (props: React.HTMLAttributes<HTMLTableSectionElement>) => (
@@ -92,12 +108,17 @@ const mdxComponents = {
     <th className="border-b border-ps-border px-3.5 py-2.5 font-semibold" {...props} />
   ),
   td: (props: React.HTMLAttributes<HTMLTableCellElement>) => (
-    <td className="border-t border-ps-border/60 px-3.5 py-2.5 align-top leading-relaxed" {...props} />
+    <td
+      className="border-t border-ps-border/60 px-3.5 py-2.5 align-top leading-relaxed"
+      {...props}
+    />
   ),
 };
 
 export function MdxRenderer({ source }: { source: string }) {
-  const [compiled, setCompiled] = useState<MDXRemoteSerializeResult | null>(null);
+  const [compiled, setCompiled] = useState<MDXRemoteSerializeResult | null>(
+    null
+  );
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {

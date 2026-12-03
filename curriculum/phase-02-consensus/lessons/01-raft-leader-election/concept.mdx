@@ -46,3 +46,9 @@ Reset `lastElectionReset` **ONLY** when: (a) starting an election, (b) **grantin
 <InvariantCallout title="Bug #2: Stale Goroutine Vote Replies">
 Because `RequestVote` RPCs run in concurrent goroutines *without* holding `rf.mu`, by the time a reply arrives 80ms later, your node might already be in Term `T+2` or already `Follower`! Always re-check `rf.role == RoleCandidate && rf.currentTerm == args.Term` after re-acquiring `rf.mu`.
 </InvariantCallout>
+
+## Official Readings & Paper Links
+
+- [In Search of an Understandable Consensus Algorithm — Raft Extended Paper (§5.1–5.2, §5.4.1)](https://pdos.csail.mit.edu/6.824/papers/raft-extended.pdf) — *MIT 6.5840 Paper*
+- [MIT 6.5840 Lecture 6 Notes & Lab 3A: Raft Leader Election](https://pdos.csail.mit.edu/6.824/labs/lab-raft1.html) — *MIT PDOS*
+- [etcd Raft Library Architecture & Kubernetes Lease Leader Election](https://etcd.io/docs/v3.5/learning/design-learner/) — *Production Bridge*

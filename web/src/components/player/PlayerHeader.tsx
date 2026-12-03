@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Home,
+  Bot,
   NotebookPen,
   PanelLeftClose,
   PanelLeftOpen,
@@ -25,6 +26,8 @@ interface Props {
   onToggleComplete: () => void;
   notesOpen: boolean;
   onToggleNotes: () => void;
+  agyOpen: boolean;
+  onToggleAgy: () => void;
   daemonHealth: DaemonHealth | null;
 }
 
@@ -38,6 +41,8 @@ export function PlayerHeader({
   onToggleComplete,
   notesOpen,
   onToggleNotes,
+  agyOpen,
+  onToggleAgy,
   daemonHealth,
 }: Props) {
   const pct =
@@ -167,6 +172,22 @@ export function PlayerHeader({
           >
             <NotebookPen className="h-3.5 w-3.5" />
             <span className="hidden md:inline">Notes</span>
+          </button>
+        )}
+
+        {/* AI Mode (local agy) */}
+        {lesson && (
+          <button
+            onClick={onToggleAgy}
+            className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-medium ${
+              agyOpen
+                ? 'border-ps-accent bg-ps-accent/20 text-white'
+                : 'border-ps-border bg-ps-panel text-slate-300 hover:text-white'
+            }`}
+            title="AI Mode: prompt your local agy (per-session)"
+          >
+            <Bot className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">AI</span>
           </button>
         )}
 

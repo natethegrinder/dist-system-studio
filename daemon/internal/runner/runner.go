@@ -18,16 +18,16 @@ import (
 
 // RunOptions configures a sandboxed `go test` execution.
 type RunOptions struct {
-	WorkDir       string
-	Race          bool
-	TestFilter    string
-	Timeout       time.Duration
-	SimDropRate   float64
-	SimDelayMs    int
-	SimPartition  string
-	OnLog         func(line string)
-	OnTrace       func(ev tracer.TraceEvent)
-	OnTestStatus  func(st tracer.TestStatusEvent)
+	WorkDir      string
+	Race         bool
+	TestFilter   string
+	Timeout      time.Duration
+	SimDropRate  float64
+	SimDelayMs   int
+	SimPartition string
+	OnLog        func(line string)
+	OnTrace      func(ev tracer.TraceEvent)
+	OnTestStatus func(st tracer.TestStatusEvent)
 }
 
 // RunResult summarizes a completed or timed-out test execution.

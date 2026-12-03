@@ -47,5 +47,25 @@
       "answerIndex": 1,
       "explanation": "Persisting currentTerm and votedFor prevents double-voting after reboot, and persisting log[] prevents losing acknowledged majority entries."
     }
+  ],
+  "readings": [
+    {
+      "title": "Raft Extended Paper (\u00a77: Log Compaction & InstallSnapshot)",
+      "venue": "MIT 6.5840 Paper",
+      "url": "https://pdos.csail.mit.edu/6.824/papers/raft-extended.pdf",
+      "category": "mit-paper"
+    },
+    {
+      "title": "MIT 6.5840 Lab 4: Fault-Tolerant Key/Value Service Over Raft",
+      "venue": "MIT Lab Spec",
+      "url": "https://pdos.csail.mit.edu/6.824/labs/lab-kvraft1.html",
+      "category": "mit-lecture"
+    },
+    {
+      "title": "Kubernetes etcd MVCC Compaction & Storage Space Quotas",
+      "venue": "Production Bridge",
+      "url": "https://etcd.io/docs/v3.5/op-guide/maintenance/",
+      "category": "production"
+    }
   ]
 }

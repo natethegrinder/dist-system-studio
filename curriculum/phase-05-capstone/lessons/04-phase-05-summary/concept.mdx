@@ -14,3 +14,8 @@ Before shipping any distributed system (or capstone project), verify all **6 Pil
 | **4. Bounded State** | Do logs, dedup tables, and KV caches stay memory-bounded? | Raft Snapshots, O(clients) dedup, LRU Radix leaf eviction |
 | **5. Hot-Path Discipline** | Is consensus off the critical data/token path? | Control/Data split (GFS, ReadIndex, Mooncake RDMA, Async Router) |
 | **6. Causal Observability** | Can you reconstruct exact message ordering of any failure? | `TRACE_EVENT` Space-Time timelines & OpenTelemetry spans |
+
+## Official Readings & Paper Links
+
+- [MIT 6.5840 Distributed Systems Course Portal](https://pdos.csail.mit.edu/6.824/) — *MIT PDOS*
+- [Jepsen: Distributed Systems Safety & Linearizability Analyses](https://jepsen.io/analyses) — *Chaos Verification*

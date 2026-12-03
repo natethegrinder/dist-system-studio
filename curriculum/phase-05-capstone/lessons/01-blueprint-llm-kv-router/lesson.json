@@ -46,5 +46,19 @@
       "answerIndex": 1,
       "explanation": "Optimistic local insertion bridges the heartbeat lag window, coalescing bursty identical prefixes until real worker eviction heartbeats reconcile the tree."
     }
+  ],
+  "readings": [
+    {
+      "title": "SGLang Model Gateway / Router Source Architecture (sgl-router)",
+      "venue": "Reference Codebase",
+      "url": "https://github.com/sgl-project/sglang/tree/main/sgl-router",
+      "category": "production"
+    },
+    {
+      "title": "Kubernetes Gateway API Inference Extension (Endpoint Picker in Go)",
+      "venue": "Reference Codebase",
+      "url": "https://gateway-api-inference-extension.sigs.k8s.io/",
+      "category": "production"
+    }
   ]
 }

@@ -32,3 +32,8 @@ Upgrade Phase 1's single-point-of-failure Coordinator into a **3- or 5-node Faul
 - [ ] **Leader Kill Mid-DAG**: Killing the active Scheduler Leader 5 times during a 100-task DAG completes 100% of tasks accurately with zero duplicate commits.
 - [ ] **Zombie Worker Fencing**: Injecting a 500ms pause into a leased worker proves stale-epoch outputs are rejected cleanly.
 - [ ] **Partition Majority Survival**: Minority-partitioned scheduler leader cannot assign tasks; majority partition elects a new leader and finishes the job.
+
+## Official Readings & Paper Links
+
+- [How to do distributed locking (Fencing Tokens) — Martin Kleppmann](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html) — *Canonical Reference*
+- [The Chubby Lock Service for Loosely-Coupled Distributed Systems — Burrows (OSDI '06)](https://pdos.csail.mit.edu/6.824/papers/chubby.pdf) — *MIT Classic Paper*

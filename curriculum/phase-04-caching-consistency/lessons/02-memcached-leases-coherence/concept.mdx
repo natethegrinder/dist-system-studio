@@ -19,3 +19,9 @@ Reader A                  Memcached                 MySQL Primary              W
 1. **Stale-Set Elimination**: On miss, Memcached hands Reader A a 64-bit **`LeaseToken = #104`**. When Writer B calls `Delete(k)`, Memcached deletes any stored value **AND invalidates `#104`**. When Reader A wakes up and calls `SetWithLease(k, v1, #104)`, Memcached rejects it!
 2. **Thundering Herd Suppression**: If 1,000 web threads miss on a celebrity post simultaneously, Memcached grants a lease ONLY to the 1st thread and returns **`HOT_MISS` (wait 10ms & retry cache)** to the other 999—saving the database from collapse!
 3. **Gutter Pools**: When a Memcached box crashes, redirecting 1% of hot keys to a small dedicated **Gutter Pool** with short TTLs protects MySQL even if the keys aren't invalidated.
+
+## Official Readings & Paper Links
+
+- [Scaling Memcache at Facebook — Nishtala et al. (NSDI '13)](https://pdos.csail.mit.edu/6.824/papers/memcache-fb.pdf) — *MIT 6.5840 Paper*
+- [MIT 6.5840 Lecture 16 Notes: Scaling Memcache at Facebook](https://pdos.csail.mit.edu/6.824/notes/l-memcached.txt) — *MIT PDOS*
+- [Go x/sync/singleflight — In-Process Request Coalescing](https://pkg.go.dev/golang.org/x/sync/singleflight) — *Production Bridge*

@@ -46,5 +46,25 @@
       "answerIndex": 1,
       "explanation": "State machine replication requires 100% deterministic execution on every replica; Go randomizes map iteration order intentionally."
     }
+  ],
+  "readings": [
+    {
+      "title": "MIT 6.5840 Lab 5: Sharded Key/Value Service & ShardController",
+      "venue": "MIT Lab Spec",
+      "url": "https://pdos.csail.mit.edu/6.824/labs/lab-shard1.html",
+      "category": "mit-paper"
+    },
+    {
+      "title": "Consistent Hashing and Random Trees \u2014 Karger et al. (STOC '97)",
+      "venue": "Foundational Paper",
+      "url": "https://dl.acm.org/doi/10.1145/258533.258660",
+      "category": "mit-lecture"
+    },
+    {
+      "title": "Consistent Hashing with Bounded Loads \u2014 Mirrokni et al. (Google Research)",
+      "venue": "Production Bridge",
+      "url": "https://arxiv.org/abs/1608.01350",
+      "category": "production"
+    }
   ]
 }

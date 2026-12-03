@@ -15,3 +15,9 @@ ZooKeeper solves this with an asymmetric consistency contract:
 ## Coordinating Without Blocking Locks: Ephemeral Znodes + Watches
 - **Ephemeral Znodes** automatically vanish if the client's session heartbeats expire—ideal for **worker liveness discovery**!
 - **Sequential Ephemeral Znodes (`/lock/n-0001`, `/lock/n-0002`)**: Avoids the **Herd Effect** on lock release! Instead of all 1,000 waiters watching `/lock`, waiter `k` watches *only* predecessor `k-1`—waking **one** client per lock handoff!
+
+## Official Readings & Paper Links
+
+- [ZooKeeper: Wait-Free Coordination for Internet-Scale Systems (USENIX ATC '10)](https://pdos.csail.mit.edu/6.824/papers/zookeeper.pdf) — *MIT 6.5840 Paper*
+- [MIT 6.5840 Lecture 9 Notes: ZooKeeper Case Study](https://pdos.csail.mit.edu/6.824/notes/l-zookeeper.txt) — *MIT PDOS*
+- [Kubernetes API Concepts: Efficient Detection of Changes (Watches & resourceVersion)](https://kubernetes.io/docs/reference/using-api/api-concepts/#efficient-detection-of-changes) — *Production Bridge*

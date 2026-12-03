@@ -46,5 +46,25 @@
       "answerIndex": 1,
       "explanation": "Replicating the 2PC state machine over Paxos/Raft eliminates the single-machine Coordinator failure stall."
     }
+  ],
+  "readings": [
+    {
+      "title": "Spanner: Google's Globally-Distributed Database \u2014 Corbett et al. (OSDI '12)",
+      "venue": "MIT 6.5840 Paper",
+      "url": "https://pdos.csail.mit.edu/6.824/papers/spanner.pdf",
+      "category": "mit-paper"
+    },
+    {
+      "title": "MIT 6.5840 Lecture 12 & 13 Notes: Distributed Transactions & Spanner",
+      "venue": "MIT PDOS",
+      "url": "https://pdos.csail.mit.edu/6.824/notes/l-spanner.txt",
+      "category": "mit-lecture"
+    },
+    {
+      "title": "Living Without Atomic Clocks: CockroachDB's Hybrid Logical Clocks",
+      "venue": "Production Bridge",
+      "url": "https://www.cockroachlabs.com/blog/living-without-atomic-clocks/",
+      "category": "production"
+    }
   ]
 }

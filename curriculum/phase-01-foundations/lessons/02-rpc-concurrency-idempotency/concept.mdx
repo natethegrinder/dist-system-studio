@@ -22,3 +22,9 @@ Client         Server            Client         Server            Client        
 1. **Never Hold a Mutex Across an Outbound RPC (`end.Call`)**: If Node A holds `mu` while calling Node B, and Node B calls back into Node A (or stalls for 10s on a dropped packet), your entire server deadlocks.
 2. **Respect Gob / Wire Serialization Boundaries**: Never rely on mutating an RPC argument pointer expecting the caller to see it unless returned in `reply`. `simnet` deep-clones every request and reply with `encoding/gob`—just like MIT's `labrpc`—to expose shared-slice races immediately under `go test -race`.
 3. **Bound Your Deduplication Table**: Storing `seen[ClientID][SeqNum]` forever leaks memory unboundedly. When each `Clerk` issues one synchronous request at a time, `args.SeqNum` is strictly monotonic per `ClientID`—so storing a single `clientRecord{seqNum, prevValue}` per client achieves **O(clients)** memory!
+
+## Official Readings & Paper Links
+
+- [MIT 6.5840 Lecture 2 Notes: RPC and Threads in Go](https://pdos.csail.mit.edu/6.824/notes/l-rpc.txt) — *MIT PDOS*
+- [MIT 6.5840 Lab 2: Key/Value Server & Duplicate RPC Detection](https://pdos.csail.mit.edu/6.824/labs/lab-kvsrv1.html) — *MIT Lab Spec*
+- [The Go Memory Model & Data Race Detector Guide](https://go.dev/ref/mem) — *Go Official Docs*

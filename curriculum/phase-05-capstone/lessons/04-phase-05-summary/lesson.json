@@ -46,5 +46,19 @@
       "answerIndex": 1,
       "explanation": "Decoupling lightweight metadata coordination from peer-to-peer bulk data movement is the foundational scaling law of distributed systems."
     }
+  ],
+  "readings": [
+    {
+      "title": "MIT 6.5840 Distributed Systems Course Portal",
+      "venue": "MIT PDOS",
+      "url": "https://pdos.csail.mit.edu/6.824/",
+      "category": "mit-paper"
+    },
+    {
+      "title": "Jepsen: Distributed Systems Safety & Linearizability Analyses",
+      "venue": "Chaos Verification",
+      "url": "https://jepsen.io/analyses",
+      "category": "production"
+    }
   ]
 }

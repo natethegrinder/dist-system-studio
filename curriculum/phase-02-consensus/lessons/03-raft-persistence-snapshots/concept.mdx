@@ -4,8 +4,10 @@
 
 ## 1. What Must Survive a Power Loss?
 If a Raft server crashes and reboots with empty RAM:
-- Forgetting **`votedFor`** or **`currentTerm`** lets it vote *twice* in the same term $ightarrow$ **Split-Brain!**
-- Forgetting **`log[]`** loses an entry already counted toward a majority commit $ightarrow$ **Data Loss!**
+- Forgetting **`votedFor`** or **`currentTerm`** lets it vote *twice* in the same term $
+ightarrow$ **Split-Brain!**
+- Forgetting **`log[]`** loses an entry already counted toward a majority commit $
+ightarrow$ **Data Loss!**
 - Everything else (`commitIndex`, `lastApplied`, `nextIndex`) is volatile: a rebooted node starts at `commitIndex = 0` and replays committed entries once the leader sends `LeaderCommit`.
 
 ## 2. Bounding Memory: Log Compaction & `InstallSnapshot`
@@ -19,3 +21,9 @@ After  Snapshot(4):   [4: lastIncludedTerm=2 (snapshot={x:9, y:2!})] [5:Put z=7]
 
 - **Index Translation Discipline**: Every array lookup `rf.log[idx]` becomes `rf.log[idx - rf.lastIncludedIndex]`. Off-by-one bugs here are the #1 pitfall in MIT Lab 3D!
 - **`InstallSnapshot` RPC**: When a follower wakes up after an hour offline (`nextIndex[f] = 200 <= leader.lastIncludedIndex = 10000`), the leader no longer has entry `200`—so it ships the serialized snapshot via `InstallSnapshot`, advancing the follower in one hop.
+
+## Official Readings & Paper Links
+
+- [Raft Extended Paper (§7: Log Compaction & InstallSnapshot)](https://pdos.csail.mit.edu/6.824/papers/raft-extended.pdf) — *MIT 6.5840 Paper*
+- [MIT 6.5840 Lab 4: Fault-Tolerant Key/Value Service Over Raft](https://pdos.csail.mit.edu/6.824/labs/lab-kvraft1.html) — *MIT Lab Spec*
+- [Kubernetes etcd MVCC Compaction & Storage Space Quotas](https://etcd.io/docs/v3.5/op-guide/maintenance/) — *Production Bridge*

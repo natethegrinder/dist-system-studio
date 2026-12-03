@@ -29,3 +29,9 @@ Look closely at Step 2 vs. Step 3:
 - **Data flow is pipelined** along the closest network topology (`Client -> CS1 -> CS2 -> CS3`) to saturate full-duplex NIC bandwidth.
 - **Control flow is serialized** by Primary `CS1`. If Secondary `CS3` fails to apply a write after data was pushed, the client retries `RecordAppend`: chunks end up with **padding or duplicate records at different byte offsets across replicas** (*at-least-once defined regions interspersed with inconsistent regions*).
 - This trade-off worked when MapReduce readers tolerated duplicate records via record checksums + unique IDs, **until** downstream teams built databases (Bigtable) wanting strict linearizability—directly motivating **Paxos/Raft consensus** in Phase 2 (`Colossus` & `Spanner`)!
+
+## Official Readings & Paper Links
+
+- [The Google File System — Ghemawat, Gobioff & Leung (SOSP '03)](https://pdos.csail.mit.edu/6.824/papers/gfs.pdf) — *MIT 6.5840 Paper*
+- [MIT 6.5840 Lecture 3 Notes: GFS Case Study](https://pdos.csail.mit.edu/6.824/notes/l-gfs.txt) — *MIT PDOS*
+- [Windows Azure Storage: A Highly Available Cloud Storage Service with Strong Consistency (SOSP '11)](https://dl.acm.org/doi/10.1145/2043556.2043571) — *Production Bridge*

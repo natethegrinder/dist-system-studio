@@ -46,5 +46,19 @@
       "answerIndex": 1,
       "explanation": "Wall-clock leases break under arbitrary process pauses; passing a monotonic Fencing Epoch checked by storage guarantees stale workers are fenced."
     }
+  ],
+  "readings": [
+    {
+      "title": "How to do distributed locking (Fencing Tokens) \u2014 Martin Kleppmann",
+      "venue": "Canonical Reference",
+      "url": "https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html",
+      "category": "mit-lecture"
+    },
+    {
+      "title": "The Chubby Lock Service for Loosely-Coupled Distributed Systems \u2014 Burrows (OSDI '06)",
+      "venue": "MIT Classic Paper",
+      "url": "https://pdos.csail.mit.edu/6.824/papers/chubby.pdf",
+      "category": "mit-paper"
+    }
   ]
 }

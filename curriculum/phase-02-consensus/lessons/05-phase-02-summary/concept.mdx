@@ -14,3 +14,8 @@ You have now built and simulated the crown jewel of MIT 6.5840: **Raft Consensus
 ## Why Consensus Hits a Throughput Ceiling (Bridge to Phase 3)
 In a single 5-node Raft group (`etcd`), **every write** is serialized by 1 Leader and written to 5 disks. Adding nodes *decreases* write throughput!
 To scale beyond ~50k writes/sec or ~8 GB of state, we must partition keys across **many independent Raft groups**—entering **Phase 3: Sharding, Live Migration & Distributed Transactions**.
+
+## Official Readings & Paper Links
+
+- [Raft Consensus Interactive Visualization & Paper Hub](https://raft.github.io/) — *Raft Official Site*
+- [Operating etcd Clusters for Kubernetes at Scale](https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/) — *Kubernetes Docs*

@@ -58,5 +58,25 @@
       "answerIndex": 1,
       "explanation": "Cache affinity must always be balanced against replica queue depth/HBM pressure so hot prefixes cleanly replicate onto additional workers under load."
     }
+  ],
+  "readings": [
+    {
+      "title": "Efficient Memory Management for LLM Serving with PagedAttention \u2014 vLLM (SOSP '23)",
+      "venue": "AI Infra Paper",
+      "url": "https://arxiv.org/abs/2309.06180",
+      "category": "production"
+    },
+    {
+      "title": "SGLang: Efficient Execution of Structured Language Model Programs \u2014 RadixAttention (NeurIPS '24)",
+      "venue": "AI Infra Paper",
+      "url": "https://arxiv.org/abs/2312.07104",
+      "category": "production"
+    },
+    {
+      "title": "On-Demand Container Loading in AWS Lambda \u2014 Brooker et al. (USENIX ATC '23, MIT 6.5840)",
+      "venue": "MIT 6.5840 Paper",
+      "url": "https://pdos.csail.mit.edu/6.824/papers/brooker-on-demand.pdf",
+      "category": "mit-paper"
+    }
   ]
 }

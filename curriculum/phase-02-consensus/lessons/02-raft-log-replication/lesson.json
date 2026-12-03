@@ -47,5 +47,25 @@
       "answerIndex": 1,
       "explanation": "Because a leader cannot commit prior-term entries until at least one entry from its currentTerm is replicated on a majority, appending an immediate No-Op anchors the new term right away."
     }
+  ],
+  "readings": [
+    {
+      "title": "Raft Extended Paper (\u00a75.3\u20135.4.2: Log Replication & Figure-8 Safety)",
+      "venue": "MIT 6.5840 Paper",
+      "url": "https://pdos.csail.mit.edu/6.824/papers/raft-extended.pdf",
+      "category": "mit-paper"
+    },
+    {
+      "title": "Students' Guide to Raft \u2014 Jon Gjengset / MIT 6.824 TA Advice",
+      "venue": "MIT Classic Guide",
+      "url": "https://thesquareplanet.com/blog/students-guide-to-raft/",
+      "category": "mit-lecture"
+    },
+    {
+      "title": "etcd/raft Production Go Implementation (ReadIndex & Pipeline Optimizations)",
+      "venue": "Production Bridge",
+      "url": "https://github.com/etcd-io/raft",
+      "category": "production"
+    }
   ]
 }

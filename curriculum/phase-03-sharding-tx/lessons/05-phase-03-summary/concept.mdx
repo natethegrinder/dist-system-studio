@@ -8,3 +8,8 @@
 | **2PC + TrueTime / HLC** (*Spanner*) | Scales globally | `10–80ms` (multi-shard write); `1ms` lock-free snapshot read | Financial ledgers, global relational SQL, K8s Gang Scheduling |
 | **CRAQ Chain Replication** | High read & NIC pipeline throughput | `1 hop` clean read; `N hops` write | Object store extents, read-heavy KV |
 | **One-Sided RDMA + OCC** (*FaRM*) | `100M+ ops/s` cluster-wide | `2–10µs` | Disaggregated Prefill->Decode KV transfer (Mooncake/NIXL) |
+
+## Official Readings & Paper Links
+
+- [MIT 6.5840 Lecture 14 Notes: Optimistic Concurrency & FaRM RDMA](https://pdos.csail.mit.edu/6.824/notes/l-farm.txt) — *MIT PDOS*
+- [TiKV Deep Dive: Multi-Raft & Dynamic Region Splitting](https://tikv.org/deep-dive/scalability/multi-raft/) — *Production Bridge*

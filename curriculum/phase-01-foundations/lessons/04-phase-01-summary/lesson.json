@@ -46,5 +46,19 @@
       "answerIndex": 1,
       "explanation": "Over an asynchronous network, crash and partition are indistinguishable to a single peer; breaking symmetry safely requires a majority quorum (2f+1 \u2265 3 nodes)."
     }
+  ],
+  "readings": [
+    {
+      "title": "MIT 6.5840 Full Course Schedule & Reading List",
+      "venue": "MIT PDOS",
+      "url": "https://pdos.csail.mit.edu/6.824/schedule.html",
+      "category": "mit-lecture"
+    },
+    {
+      "title": "Students' Guide to Raft & Distributed Systems Debugging (locking/concurrency rules)",
+      "venue": "MIT Guidance",
+      "url": "https://pdos.csail.mit.edu/6.824/labs/guidance.html",
+      "category": "mit-paper"
+    }
   ]
 }

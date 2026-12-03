@@ -46,5 +46,19 @@
       "answerIndex": 1,
       "explanation": "Serving PullShard from immutable Frozen snapshots without holding locks across outbound RPCs allows bidirectional pulls to complete concurrently."
     }
+  ],
+  "readings": [
+    {
+      "title": "MIT 6.5840 Lab 5 Complete Specification",
+      "venue": "MIT Lab Spec",
+      "url": "https://pdos.csail.mit.edu/6.824/labs/lab-shard1.html",
+      "category": "mit-paper"
+    },
+    {
+      "title": "CockroachDB Architecture: Distribution & Multi-Raft Layer",
+      "venue": "Reference Docs",
+      "url": "https://www.cockroachlabs.com/docs/stable/architecture/distribution-layer",
+      "category": "production"
+    }
   ]
 }

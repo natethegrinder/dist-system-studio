@@ -24,3 +24,9 @@ Suppose the leader sends `AE1` (`entries=[idx 3]`) and `AE2` (`entries=[idx 3, i
 ### 2. The Infamous Figure-8 Commit Rule (§5.4.2)
 Suppose Leader `n0` in **Term 4** replicates an uncommitted entry from **Term 2** (`idx=1, term=2`) onto 3 of 5 servers—and then crashes *before* writing anything in Term 4. Another server `n4` holding `(idx=1, term=3)` can STILL win election in Term 5 (because `term 3 > term 2` in `RequestVote`!) and **overwrite** that Term-2 entry across all 5 servers!
 Therefore: **A leader in `currentTerm` may ONLY advance `commitIndex = N` if `rf.log[N].Term == rf.currentTerm`!** Once that current-term entry commits, Log Matching indirectly commits every prior-term entry beneath it.
+
+## Official Readings & Paper Links
+
+- [Raft Extended Paper (§5.3–5.4.2: Log Replication & Figure-8 Safety)](https://pdos.csail.mit.edu/6.824/papers/raft-extended.pdf) — *MIT 6.5840 Paper*
+- [Students' Guide to Raft — Jon Gjengset / MIT 6.824 TA Advice](https://thesquareplanet.com/blog/students-guide-to-raft/) — *MIT Classic Guide*
+- [etcd/raft Production Go Implementation (ReadIndex & Pipeline Optimizations)](https://github.com/etcd-io/raft) — *Production Bridge*

@@ -46,5 +46,19 @@
       "answerIndex": 1,
       "explanation": "Raft separates timing from safety: bad clocks or packet delays only pause liveness until network latency stabilizes below electionTimeout."
     }
+  ],
+  "readings": [
+    {
+      "title": "Raft Consensus Interactive Visualization & Paper Hub",
+      "venue": "Raft Official Site",
+      "url": "https://raft.github.io/",
+      "category": "mit-paper"
+    },
+    {
+      "title": "Operating etcd Clusters for Kubernetes at Scale",
+      "venue": "Kubernetes Docs",
+      "url": "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
+      "category": "production"
+    }
   ]
 }

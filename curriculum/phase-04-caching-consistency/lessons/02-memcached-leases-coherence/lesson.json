@@ -46,5 +46,25 @@
       "answerIndex": 1,
       "explanation": "Out-of-order blind Sets permanently poison caches on concurrent writes, whereas Delete + Lease Token lets the next reader populate authoritative DB state safely."
     }
+  ],
+  "readings": [
+    {
+      "title": "Scaling Memcache at Facebook \u2014 Nishtala et al. (NSDI '13)",
+      "venue": "MIT 6.5840 Paper",
+      "url": "https://pdos.csail.mit.edu/6.824/papers/memcache-fb.pdf",
+      "category": "mit-paper"
+    },
+    {
+      "title": "MIT 6.5840 Lecture 16 Notes: Scaling Memcache at Facebook",
+      "venue": "MIT PDOS",
+      "url": "https://pdos.csail.mit.edu/6.824/notes/l-memcached.txt",
+      "category": "mit-lecture"
+    },
+    {
+      "title": "Go x/sync/singleflight \u2014 In-Process Request Coalescing",
+      "venue": "Production Bridge",
+      "url": "https://pkg.go.dev/golang.org/x/sync/singleflight",
+      "category": "production"
+    }
   ]
 }

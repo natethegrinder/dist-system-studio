@@ -78,7 +78,7 @@
     {
       "title": "Resilient Distributed Datasets: Fault-Tolerant In-Memory Cluster Computing (Apache Spark, NSDI '12)",
       "venue": "Production Bridge",
-      "url": "https://pdos.csail.mit.edu/6.824/papers/zaharia-spark.pdf",
+      "url": "https://www.usenix.org/conference/nsdi12/technical-sessions/presentation/zaharia",
       "category": "production"
     }
   ]

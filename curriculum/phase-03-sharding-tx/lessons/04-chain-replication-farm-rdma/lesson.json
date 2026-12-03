@@ -1,0 +1,50 @@
+{
+  "invariants": [
+    "Chain Replication Role Split: Writes enter the Head, propagate sequentially down the chain, and commit at the Tail; strong reads hit ONLY the Tail!",
+    "CRAQ Read Scaling: Tagging uncommitted versions along the chain as 'dirty' lets ANY replica serve clean reads immediately in 1 hop, querying the Tail only on dirty keys!",
+    "FaRM Kernel-Bypass RDMA: One-sided RDMA reads inspect remote DRAM directly through the NIC without waking the remote CPU!"
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "SR-IOV & RDMA Device Plugins on K8s",
+      "systems": "NVIDIA Network Operator \u2022 Multus CNI",
+      "coreMapping": "Exposes InfiniBand/RoCE RDMA NICs directly into GPU pods with pinned hugepages (IPC_LOCK) for kernel-bypass transfers.",
+      "keyTakeaways": [
+        "Container capabilities (ulimit memlock) are required to pin RDMA memory regions."
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "One-Sided GPUDirect RDMA KV Transfers",
+      "systems": "Mooncake \u2022 NVIDIA NIXL \u2022 LMCache",
+      "coreMapping": "Directly applies FaRM's one-sided RDMA DMA + version/completion fencing to transfer gigabytes of KV cache in single-digit milliseconds.",
+      "keyTakeaways": [
+        "Zero remote CPU involvement keeps token scheduling jitter-free during heavy KV transfers!"
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "CRAQ & Pipelined Block Replication",
+      "systems": "Azure Storage \u2022 Amazon EBS \u2022 Ceph",
+      "coreMapping": "Pipelines large block writes along a replica chain while serving clean reads across replicas.",
+      "keyTakeaways": [
+        "Eliminates Raft leader NIC fan-out bottleneck for large byte payloads."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Why are one-sided RDMA reads (FaRM / Mooncake / NIXL) dramatically faster and less disruptive than TCP/gRPC RPCs?",
+      "options": [
+        "They compress FP16 tensors into 1-bit integers.",
+        "The remote NIC DMAs pinned memory directly over InfiniBand/RoCE without OS kernel syscalls, TCP copies, or waking the remote CPU!",
+        "They skip network cables completely.",
+        "They disable checksums on Ethernet frames."
+      ],
+      "answerIndex": 1,
+      "explanation": "Kernel-bypass + zero remote CPU involvement cuts latency to ~2\u20135 microseconds and avoids perturbing tight CPU/GPU scheduling loops."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+# Production Bridge: S3, Azure Storage & Disaggregated AI Weight/KV Streaming
+
+## 1. AWS S3 & Azure Storage Three-Layer Architecture
+Modern cloud object stores (S3, Azure Storage — Calder et al., SOSP 2011) directly refine GFS:
+- **Front-End Stateless Gateways** authenticate HTTP requests.
+- **Partition Layer** manages object key ranges and metadata (replacing the single GFS Master with horizontally sharded Paxos/Raft metadata partitions!).
+- **Stream / Extent Layer** stores immutable, append-only erasure-coded extents (the modern evolution of 64MB GFS chunks, trading 3x replication's 200% storage overhead for Reed-Solomon `k+m` erasure coding at ~1.3x–1.5x overhead).
+
+## 2. LLM Serving: Control/Data Split in Mooncake, NIXL & Model Streamers
+GFS's **Control Plane vs. Data Plane split** is the #1 architectural pattern in disaggregated LLM serving:
+- **Mooncake (Kimi / SGLang)** and **NVIDIA Dynamo / NIXL (vLLM)**: A lightweight metadata service tracks *which GPU/DRAM buffer holds which KV-cache block hashes* (Control Plane), while actual multi-megabyte KV tensors move **peer-to-peer over GPUDirect RDMA** between Prefill and Decode nodes without ever touching the router!
+- **Fast Kubernetes Cold-Start Weight Loading** (*Run:ai Model Streamer* / S3 Express): Streams 64MB+ safetensor chunks in parallel across NICs directly into pinned host/GPU memory, saturating 100–400 Gbps links.

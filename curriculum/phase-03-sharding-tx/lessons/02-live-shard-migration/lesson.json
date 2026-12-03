@@ -1,0 +1,51 @@
+{
+  "invariants": [
+    "Sequential Config Progression: Replica groups MUST step through configurations one version at a time (Config N -> N+1 -> N+2), never skipping intermediate handoffs.",
+    "Mutual Exclusion of Ownership (No Split-Brain Writes): Outgoing owner fences writes (ErrWrongGroup) at Config N+1 BEFORE incoming owner installs pulled state and serves.",
+    "Deduplication State Travels With the Shard: Migrating KV data WITHOUT migrating lastApplied[ClientID] allows in-flight client retries across reconfiguration to double-append!"
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "Stateful Pod Draining & Leader Handoff",
+      "systems": "PodDisruptionBudget \u2022 StatefulSet \u2022 TiKV PD",
+      "coreMapping": "Draining a node transfers Raft leadership and range replicas cleanly before SIGTERM terminates the outgoing pod.",
+      "keyTakeaways": [
+        "Never terminate old shard owners before new owners commit state transfer."
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Prefill-to-Decode KV Cache Migration",
+      "systems": "SGLang Mooncake \u2022 vLLM Disaggregated Prefill (NIXL)",
+      "coreMapping": "Prefill computes KV shard -> freezes -> GPUDirect RDMA Pull -> Decode serves token stream -> Prefill GCs HBM.",
+      "keyTakeaways": [
+        "If Decode crashes mid-pull, Prefill lease expires and frees leaked HBM blocks.",
+        "Eliminates prefill-induced inter-token latency spikes!"
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "Live Partition Split & Merge",
+      "systems": "CockroachDB \u2022 Spanner \u2022 DynamoDB",
+      "coreMapping": "Range relocation replicates a learner replica in the background and performs an atomic ~10ms lease handoff.",
+      "keyTakeaways": [
+        "Background bulk copy + tiny final atomic handoff minimizes client retry windows."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Why MUST `PullShard` transfer the client deduplication table (`lastSeq`) alongside the key-value map during live shard migration?",
+      "options": [
+        "To compress network packets.",
+        "Because a client whose Append reply dropped right before Config #1 -> #2 will retry that same (ClientID, SeqNum) against the NEW replica group!",
+        "Because Raft requires sequence numbers in RequestVote.",
+        "So old keys are deleted automatically."
+      ],
+      "answerIndex": 1,
+      "explanation": "Without migrating the deduplication table, an in-flight retry crossing a configuration boundary executes a second time on the new owner!"
+    }
+  ]
+}

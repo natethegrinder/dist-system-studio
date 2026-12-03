@@ -1,0 +1,21 @@
+# Production Bridge: From MapReduce to Spark, NCCL Collectives & Cloud Shuffle
+
+MapReduce's batch disk shuffle evolved along two distinct branches in modern infrastructure: **lineage-based DAG engines (Apache Spark)** and **ultra-low-latency GPU collectives (vLLM / SGLang)**.
+
+## 1. Apache Spark & Cloud Shuffle Engines
+MapReduce writes intermediate state to local disks and final outputs to replicated GFS after *every* stage. **Apache Spark** generalizes this into an immutable **Resilient Distributed Dataset (RDD) lineage graph**:
+- Instead of replicating intermediate RAM buffers across nodes (expensive!), Spark logs the coarse-grained transformation lineage (`map -> filter -> reduceByKey`). If an executor dies, the DAGScheduler recomputes only the lost partitions from parent stages—exact MapReduce deterministic re-execution in memory.
+- **Speculative Execution (`spark.speculation=true`)** monitors median task duration and launches backup tasks on healthy executors, mirroring §3.6 of the MapReduce paper.
+
+## 2. vLLM & SGLang: MapReduce's `Shuffle` Becomes GPU `AllReduce` / `AllToAll`
+Inside multi-GPU LLM inference (e.g., serving **DeepSeek-V3** or **Llama-3-405B**):
+- **Tensor Parallelism (TP)** splits attention/MLP weight matrices across GPUs (`Map` local GEMM shard) and runs an **NCCL `AllReduce`** over NVLink after every transformer layer (`Reduce` partial sums)—executing in **microseconds** rather than seconds!
+- **Expert Parallelism (EP)** in Mixture-of-Experts models routes tokens dynamically across GPUs via **NCCL / DeepEP `AllToAll`**, which is mathematically identical to MapReduce's `hash(key) % R` shuffle—except a single straggler GPU stalls the entire synchronous decode batch!
+
+```text
+MapReduce Shuffle (Disk/TCP, ~100ms-10s)        LLM MoE Expert Parallelism (NVLink/RDMA, ~50us)
+Map Shards -> Partition by Key -> Reduce        Token Batch -> Gate Top-K Dispatch (AllToAll) -> Expert MLP -> Combine
+```
+
+## 3. Kubernetes Batch Job Controllers
+Kubernetes `batch/v1 Job` (`completionMode: Indexed`) implements the exact same Coordinator state machine you write in **Mini-Lab 1.1**: tracking indexed pod completions (`0..N-1`), enforcing `activeDeadlineSeconds` leases, and spawning replacement pods when node heartbeats expire.

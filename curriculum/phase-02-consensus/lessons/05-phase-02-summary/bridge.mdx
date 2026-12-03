@@ -1,0 +1,6 @@
+# Phase 2 Production Synthesis: Operating Consensus in the Real World
+
+## Production Checklist for Kubernetes `etcd` & Raft Services
+1. **Dedicated Low-Latency IOPS**: `fsync` p99 > 25ms starves Raft heartbeats and triggers spurious leader elections (`etcd_disk_wal_fsync_duration_seconds_bucket`).
+2. **Never Put Bulk Data in Consensus**: Store metadata pointers, shard maps, and leases in `etcd`; store model weights in S3 and KV caches in GPU HBM/DRAM.
+3. **Use Watches + MVCC Revisions (`resourceVersion` / `zxid`)**: Scale 10,000+ cluster readers without hammering the Raft leader.

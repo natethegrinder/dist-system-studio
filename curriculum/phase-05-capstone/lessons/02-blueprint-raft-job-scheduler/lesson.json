@@ -1,0 +1,50 @@
+{
+  "invariants": [
+    "Replicated Control State: Job DAG specs, task states, and worker lease epochs are committed through your Phase 2 Raft library\u2014surviving Coordinator crashes with zero lost jobs!",
+    "Fencing Tokens (Epoch Leases): Every task assignment carries a monotonically increasing LeaseEpoch; storage sinks reject outputs with stale epochs!",
+    "Watch-Driven Worker Dispatch: Workers maintain long-lived heartbeats/watches rather than 1ms polling loops."
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "Direct Match: kube-apiserver + kube-scheduler",
+      "systems": "etcd \u2022 kube-scheduler \u2022 Job Controller",
+      "coreMapping": "Mirrors how Pod bindings commit to Raft-backed etcd while kubelets heartbeat node leases.",
+      "keyTakeaways": [
+        "Demonstrates full-stack control-plane engineering from consensus log to worker execution."
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Async Batch Evaluation & RLHF Orchestration",
+      "systems": "Ray Core/GCS \u2022 OpenRLHF \u2022 Slurm",
+      "coreMapping": "Coordinates multi-thousand rollout generation + training steps with fault-tolerant task checkpointing.",
+      "keyTakeaways": [
+        "Add optional Gang Reservation (reserve K GPUs atomically) for multi-GPU tasks!"
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "Storage Fencing Tokens",
+      "systems": "Chubby Sequencers \u2022 HDFS NameNode Epoch",
+      "coreMapping": "Monotonic Raft log index / term serves as an unforgeable fencing token at downstream storage.",
+      "keyTakeaways": [
+        "Solves the distributed lock + GC pause race permanently."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Why is a time-based worker lease ALONE insufficient to prevent data corruption when a worker suffers a long stop-the-world GC pause?",
+      "options": [
+        "System clocks run faster during GC pauses.",
+        "A paused worker may wake up AFTER its lease expired\u2014believing it still holds the lease\u2014and overwrite the new worker's output unless downstream storage checks a monotonic Fencing Token!",
+        "Raft leaders cannot track timestamps.",
+        "TCP drops paused packets automatically."
+      ],
+      "answerIndex": 1,
+      "explanation": "Wall-clock leases break under arbitrary process pauses; passing a monotonic Fencing Epoch checked by storage guarantees stale workers are fenced."
+    }
+  ]
+}

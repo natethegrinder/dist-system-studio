@@ -1,0 +1,50 @@
+{
+  "invariants": [
+    "Phase 2 Synthesis #1: Consensus (Raft) turns N unreliable nodes into ONE strongly consistent, fault-tolerant state machine as long as a majority (f+1 of 2f+1) stays reachable.",
+    "Phase 2 Synthesis #2: Safety never depends on wall-clock timing! Randomized timers affect ONLY liveness (how quickly a leader is chosen), while Terms + Quorums + Log Matching guarantee safety even under arbitrary delays.",
+    "Phase 2 Synthesis #3: Consensus scales fault tolerance, NOT write throughput\u2014every follower must still process every write, motivating Phase 3 Sharding!"
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "Phase 2 -> K8s Control Plane Mastery",
+      "systems": "etcd \u2022 kube-apiserver \u2022 Informers",
+      "coreMapping": "Raft WAL + ReadIndex + Watch Cache powers every Kubernetes cluster worldwide.",
+      "keyTakeaways": [
+        "Odd cluster sizes (3 or 5), fast NVMe WAL, and Watch caches keep control planes resilient."
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Phase 2 -> AI Cluster Control Planes",
+      "systems": "Ray GCS \u2022 KServe \u2022 SGLang Router",
+      "coreMapping": "Consensus coordinates cluster metadata off the critical path while async watches feed stateless routers.",
+      "keyTakeaways": [
+        "Next in Phase 3: live state migration\u2014the exact primitive behind Prefill/Decode disaggregation!"
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "Phase 2 -> Multi-Raft Transition",
+      "systems": "CockroachDB \u2022 TiKV \u2022 Spanner",
+      "coreMapping": "Single-group Raft scales reliability; Multi-Raft (1 Raft group per 64MB range) scales throughput.",
+      "keyTakeaways": [
+        "Phase 3 connects Multi-Raft shards via live migration and 2PC."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "In Raft, what happens if network delays spike to 5 seconds (much larger than the 200ms electionTimeout)?",
+      "options": [
+        "Two leaders can commit conflicting commands at the same index.",
+        "Liveness temporarily stalls (repeated split votes / term churn), but Safety (Election Safety & Log Matching) is NEVER violated!",
+        "Followers automatically disable quorum checks.",
+        "Committed log entries are rolled back."
+      ],
+      "answerIndex": 1,
+      "explanation": "Raft separates timing from safety: bad clocks or packet delays only pause liveness until network latency stabilizes below electionTimeout."
+    }
+  ]
+}

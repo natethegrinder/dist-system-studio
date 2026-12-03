@@ -1,0 +1,10 @@
+# Production Bridge: Why LLM Prefix Routers Choose Eventual Consistency!
+
+## 1. SGLang Router & vLLM Prefix Routing: Staleness Only Costs Latency, Not Correctness!
+Ask yourself a fundamental systems design question: **What happens if an LLM router's prefix-cache map is 50ms stale?**
+- Suppose Router thinks **GPU Worker 2** still caches the 8k-token system prompt, when Worker 2 actually evicted it 20ms ago under HBM pressure.
+- Worker 2 receives the prompt, sees a local KV miss, and **simply recomputes the Prefill**! The generated tokens are **100% mathematically valid**—you paid ~40ms of extra TTFT on 0.1% of requests while saving synchronous lock overhead on **100%** of requests!
+- That distinction—**correctness-critical state (`etcd` = Linearizable)** vs. **optimization hint state (`KV Prefix Map` = Eventual)**—is the hallmark of senior distributed systems engineering.
+
+## 2. Cloud Object Stores: S3's Journey from Eventual to Strong Read-After-Write
+Until December 2020, AWS S3 `LIST` and overwrite `GET` were eventually consistent—forcing Spark jobs to run external DynamoDB consistency layers (`S3Guard`). Modern S3 upgraded its metadata Partition Layer to quorum linearizability so `GET` immediately after `PUT` always observes the new object!

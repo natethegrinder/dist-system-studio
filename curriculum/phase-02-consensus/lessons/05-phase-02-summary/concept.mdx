@@ -1,0 +1,16 @@
+# Phase 2 Summary: Consensus & Control-Plane Synthesis
+
+You have now built and simulated the crown jewel of MIT 6.5840: **Raft Consensus**.
+
+## Safety vs. Liveness Separation (The Core Distributed Systems Mindset)
+
+| Property | Mechanism in Raft | Can Network Jitter Break It? |
+| :--- | :--- | :--- |
+| **Election Safety** (≤1 leader/term) | Single `votedFor` per term + Majority Quorum Intersection | **NEVER** (Safety holds even if packets stall 10 hours) |
+| **Leader Completeness** (committed entries survive) | §5.4.1 Up-to-date `RequestVote` check + §5.4.2 Figure-8 current-term commit rule | **NEVER** |
+| **Log Matching** (identical prefixes) | Inductive `(PrevLogIndex, PrevLogTerm)` check in `AppendEntries` | **NEVER** |
+| **Liveness** (progress / leader stability) | `heartbeatInterval << electionTimeout << MTBF` + randomized jitter | **Temporarily paused** during split-majority partitions, resumes automatically upon heal! |
+
+## Why Consensus Hits a Throughput Ceiling (Bridge to Phase 3)
+In a single 5-node Raft group (`etcd`), **every write** is serialized by 1 Leader and written to 5 disks. Adding nodes *decreases* write throughput!
+To scale beyond ~50k writes/sec or ~8 GB of state, we must partition keys across **many independent Raft groups**—entering **Phase 3: Sharding, Live Migration & Distributed Transactions**.

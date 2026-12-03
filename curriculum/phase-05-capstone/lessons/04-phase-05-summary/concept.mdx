@@ -1,0 +1,16 @@
+# Phase 5 Summary: Chaos Engineering & Distributed Systems Mastery Checklist
+
+Congratulations on completing the entire **DistSys Studio** curriculum—spanning **MIT 6.5840** and modern **Kubernetes, vLLM/SGLang, Spark, and Cloud Storage** systems!
+
+## Universal Distributed Systems Engineering Rubric
+
+Before shipping any distributed system (or capstone project), verify all **6 Pillars**:
+
+| Pillar | Verification Question | Tool / Technique |
+| :--- | :--- | :--- |
+| **1. Concurrency Safety** | Zero shared-memory races or lock-order inversions? | `go test -race -count=10`, never hold mutexes across RPCs |
+| **2. Network Faults** | Survives 20% packet drop, duplicate delivery & reply loss? | `SIM_DROP_RATE=0.2` + `(ClientID, SeqNum)` idempotency |
+| **3. Split-Brain Fencing** | Can a paused/partitioned old leader corrupt newer state? | Majority Quorums + Monotonic Term / Fencing Epochs |
+| **4. Bounded State** | Do logs, dedup tables, and KV caches stay memory-bounded? | Raft Snapshots, O(clients) dedup, LRU Radix leaf eviction |
+| **5. Hot-Path Discipline** | Is consensus off the critical data/token path? | Control/Data split (GFS, ReadIndex, Mooncake RDMA, Async Router) |
+| **6. Causal Observability** | Can you reconstruct exact message ordering of any failure? | `TRACE_EVENT` Space-Time timelines & OpenTelemetry spans |

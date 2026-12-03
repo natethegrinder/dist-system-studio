@@ -1,0 +1,37 @@
+{
+  "id": "mini-lab-2.2",
+  "phaseId": "phase-02-consensus",
+  "lessonId": "02-raft-log-replication",
+  "title": "Mini-Lab 2.2: Raft AppendEntries Log Replication & Figure-8 Commit Safety",
+  "difficulty": "Advanced",
+  "estimatedMinutes": 50,
+  "description": "Implement Raft log replication (§5.3 & §5.4.2): client Start() ingestion, PrevLogIndex/PrevLogTerm consistency verification, conflict backtracking, majority commitIndex advancement with the Figure-8 current-term rule, and ordered state-machine delivery.",
+  "editableFiles": ["raft_replication.go"],
+  "readOnlyFiles": ["raft_replication_test.go"],
+  "tasks": [
+    {
+      "id": "task-1",
+      "testName": "TestBasicLogReplication",
+      "title": "Replicate client Start() entries and emit ordered ApplyMsg commits",
+      "hint": "Append {Term: currentTerm, Command: cmd} on the leader, update matchIndex/nextIndex on successful AppendEntries replies, and signal the applier goroutine."
+    },
+    {
+      "id": "task-2",
+      "testName": "TestFollowerConflictBacktracking",
+      "title": "Repair lagging and divergent follower logs via PrevLogIndex/PrevLogTerm",
+      "hint": "Reject AppendEntries if PrevLogIndex >= len(log) or log[PrevLogIndex].Term != PrevLogTerm; only truncate follower suffix where an incoming entry actually conflicts in term!"
+    },
+    {
+      "id": "task-3",
+      "testName": "TestReplicationUnderPacketLoss",
+      "title": "Reach consensus across 20% packet loss and follower crash/recovery",
+      "hint": "Keep sending AppendEntries with log[nextIndex[peer]:] on every heartbeat tick so dropped RPCs and recovered followers catch up automatically."
+    },
+    {
+      "id": "task-4",
+      "testName": "TestFigure8CurrentTermCommitSafety",
+      "title": "Enforce §5.4.2 Figure-8 rule: only commit entries via currentTerm majority",
+      "hint": "When scanning N > commitIndex replicated on a majority, advance commitIndex = N ONLY IF rf.log[N].Term == rf.currentTerm!"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Phase 4 Production Checklist
+
+1. **Can you make cached data immutable via content hashing?** If yes (OCI layers, Git blobs, LLM KV blocks), you eliminate cache invalidation races entirely!
+2. **If cached data is mutable**, always pair `Delete` invalidations with **Lease Tokens** or **MVCC version checks** (`SetIfVersionNewer`).
+3. **Never autoscale stateful/GPU services on CPU %**—autoscale on **memory/KV-cache saturation** and **in-flight queue depth**.

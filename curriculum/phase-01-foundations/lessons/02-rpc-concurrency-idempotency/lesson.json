@@ -1,0 +1,65 @@
+{
+  "invariants": [
+    "Network Indistinguishability: When an RPC times out, the caller CANNOT distinguish 'request lost in transit' from 'server executed mutation, reply lost in transit'.",
+    "At-Most-Once Execution: Pairing monotonic per-client (ClientID, SeqNum) tags with a server-side deduplication table turns retries into linearizable exactly-once state transitions.",
+    "Bounded Deduplication Memory: If a Clerk has at most one in-flight RPC at a time, receiving SeqNum K implicitly acknowledges all SeqNum < K, bounding server state to O(num_clients)."
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "MVCC resourceVersion & 409 Conflict Guards",
+      "systems": "kube-apiserver \u2022 client-go Informers",
+      "coreMapping": "Controllers achieve idempotent reconciliation via level-triggered desired state + optimistic concurrency checks on metadata.resourceVersion.",
+      "keyTakeaways": [
+        "Level-triggered reconciliation ('drive actual -> desired') naturally tolerates dropped watch events.",
+        "resourceVersion CAS turns blind overwrites into safe conditional mutations."
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "ZeroMQ IPC & CPU/GPU Overlap Loops",
+      "systems": "vLLM V1 Engine \u2022 SGLang SRT Runtime",
+      "coreMapping": "Replaces heavyweight per-token RPC serialization with ZeroMQ IPC frames and overlapped CPU batch scheduling during GPU forward passes.",
+      "keyTakeaways": [
+        "Abort/cancel requests must propagate idempotently so abortedKV blocks are freed exactly once.",
+        "Overlapping CPU scheduling eliminates GPU bubble gaps between decode iterations."
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "Kafka Idempotent Producers & S3 Conditional Put",
+      "systems": "Apache Kafka \u2022 AWS S3 \u2022 Azure Blob",
+      "coreMapping": "Kafka brokers maintain a rolling (PID, SeqNum) window per partition\u2014literally Mini-Lab 1.2 in C++/JVM.",
+      "keyTakeaways": [
+        "Out-of-order or duplicate sequence numbers are rejected at the broker log layer without double-appending.",
+        "S3 conditional writes (If-Match / If-None-Match) provide stateless idempotency over HTTP."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "A Clerk calls PutAppend('Append', key='x', val='A', clientID=1, seq=5). The server appends 'A', but the reply packet drops. What happens when the Clerk retries?",
+      "options": [
+        "The Clerk increments seq to 6 so the server knows it is a retry.",
+        "The Clerk re-sends (clientID=1, seq=5); the server sees seq==5 in lastApplied[1] and returns the cached PrevValue without mutating state.",
+        "The server returns an error forcing the client to crash.",
+        "The server deletes key 'x' to roll back."
+      ],
+      "answerIndex": 1,
+      "explanation": "Reusing the exact same (ClientID, SeqNum) lets the server recognize the duplicate execution and return the cached reply idempotently."
+    },
+    {
+      "id": "q2",
+      "question": "Why is it safe for the server in Mini-Lab 1.2 to store ONLY the latest clientRecord per ClientID?",
+      "options": [
+        "Because simnet never reorders packets.",
+        "Because each Clerk is synchronous (one RPC in flight at a time), so observing SeqNum N proves the Clerk already received the reply for SeqNum N-1.",
+        "Because Go maps automatically evict old keys.",
+        "Because Get requests clear the map."
+      ],
+      "answerIndex": 1,
+      "explanation": "A synchronous Clerk only advances from SeqNum N-1 to N after receiving the reply for N-1, so N-1 can never be retried by that Clerk again."
+    }
+  ]
+}

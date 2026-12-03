@@ -1,0 +1,50 @@
+{
+  "invariants": [
+    "Look-Aside Cache Race (Stale Set): Without leases, a slow reader fetching v1 from DB can call Set(v1) AFTER a concurrent writer updated DB to v2 and called Delete()\u2014leaving v1 permanently stale in cache!",
+    "Memcached 64-Bit Lease Token: Delete(key) invalidates any outstanding lease token so late SetWithLease(v1, oldToken) is rejected cleanly.",
+    "Thundering Herd Coalescing: Issuing at most 1 lease per key every ~10ms turns 5,000 simultaneous cache misses on a hot key into 1 DB query!"
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "Image Pull Singleflight & API Watch Cache",
+      "systems": "containerd \u2022 kubelet \u2022 Dragonfly",
+      "coreMapping": "kubelet/containerd coalesces concurrent pulls of the same OCI layer digest so 8 GPU containers on 1 node download weights once.",
+      "keyTakeaways": [
+        "Content-addressable SHA256 layer digests eliminate stale-cache invalidation bugs!"
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Content-Hashed KV Blocks & Prefill Leases",
+      "systems": "vLLM APC \u2022 LMCache \u2022 Mooncake",
+      "coreMapping": "Hashes token prefix chains to turn KV caching into an immutable store, while router leases coalesce concurrent cold prefills.",
+      "keyTakeaways": [
+        "Include model version + LoRA adapter ID in block hashes to prevent cross-model cache poisoning!"
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "Look-Aside Lease Coherence & Gutter Failover",
+      "systems": "Memcached \u2022 Redis \u2022 Meta TAO",
+      "coreMapping": "64-bit lease tokens prevent stale sets after DB invalidation and throttle thundering herds.",
+      "keyTakeaways": [
+        "Tested hands-on in your Mini-Lab 4.1 playground!"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Why do Writers send `Delete(key)` instead of `Set(key, newValue)` to a look-aside cache after updating the database?",
+      "options": [
+        "Delete packets are smaller.",
+        "Two concurrent writers updating DB in order (W1 -> W2) could easily reach the cache in reverse order (W2 -> W1), leaving W1 stale forever; Delete + Lease Token avoids write-write ordering races!",
+        "Memcached does not support overwriting existing keys.",
+        "Databases automatically call Delete via hardware interrupts."
+      ],
+      "answerIndex": 1,
+      "explanation": "Out-of-order blind Sets permanently poison caches on concurrent writes, whereas Delete + Lease Token lets the next reader populate authoritative DB state safely."
+    }
+  ]
+}

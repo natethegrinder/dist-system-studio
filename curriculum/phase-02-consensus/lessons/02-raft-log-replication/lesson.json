@@ -1,0 +1,51 @@
+{
+  "invariants": [
+    "Log Matching Property (\u00a75.3): If two logs contain an entry with the same index and term, then they store the exact same command AND are identical in all preceding entries!",
+    "Leader Append-Only: A Raft leader never overwrites or deletes entries in its own log; followers resolve divergence by truncating conflicting suffixes to match the leader.",
+    "Figure-8 Commit Safety (\u00a75.4.2): A leader NEVER commits log entries from previous terms by counting replicas alone\u2014it only advances commitIndex via majority replication of an entry from its currentTerm!"
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "etcd ReadIndex, No-Op Anchor & WAL Batching",
+      "systems": "etcd/raft \u2022 bbolt MVCC",
+      "coreMapping": "etcd appends an immediate blank No-Op entry upon leader election to resolve Figure-8 prior-term commits immediately, and serves linearizable K8s reads via ReadIndex.",
+      "keyTakeaways": [
+        "ReadIndex avoids disk fsyncs on K8s GET/LIST queries while preserving strict linearizability.",
+        "Disk fsync spikes >100ms on etcd cause leader heartbeat drops\u2014always isolate etcd onto dedicated NVMe!"
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Deterministic Token-Log Recovery vs. Stateless Retry",
+      "systems": "Ray Serve \u2022 Stateful Agent Checkpointers",
+      "coreMapping": "Long-running multi-turn agentic workflows checkpoint tool-call state machines to replicated logs, whereas single LLM forward passes use stateless gateway retry.",
+      "keyTakeaways": [
+        "Replicate small control checkpoints (JSON tool state), recompute ephemeral GPU activations."
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "High-Watermark Commit Rules",
+      "systems": "Apache Kafka (KRaft) \u2022 TiKV \u2022 CockroachDB",
+      "coreMapping": "Consumers only read up to HighWatermark (commitIndex), preventing dirty reads of uncommitted suffix entries truncated after leader failover.",
+      "keyTakeaways": [
+        "Leader epoch fencing (Kafka LeaderEpoch == Raft Term) prevents divergent log truncation bugs."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Why does an etcd leader immediately append an empty No-Op entry in its new term right after winning an election?",
+      "options": [
+        "To reset all follower logs back to index 0.",
+        "To satisfy Raft's \u00a75.4.2 Figure-8 rule immediately so any uncommitted entries from prior terms can commit and ReadIndex knows the latest committed state!",
+        "To benchmark disk latency.",
+        "Because gob encoding fails on empty slices."
+      ],
+      "answerIndex": 1,
+      "explanation": "Because a leader cannot commit prior-term entries until at least one entry from its currentTerm is replicated on a majority, appending an immediate No-Op anchors the new term right away."
+    }
+  ]
+}

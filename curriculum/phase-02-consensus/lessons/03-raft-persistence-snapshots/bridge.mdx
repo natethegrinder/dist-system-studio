@@ -1,0 +1,11 @@
+# Production Bridge: `etcd` Compaction Quotas & LLM Checkpoint Streaming
+
+## 1. Kubernetes `etcd` 8 GB Quota & Defragmentation
+In production Kubernetes, every Pod status update creates a new MVCC revision in `etcd` (default limit: **2 GB–8 GB**!).
+- `--auto-compaction-retention=1` compacts old MVCC revisions (Raft log compaction) every hour.
+- If a lagging `etcd` learner/follower falls behind the compacted Raft WAL window, the leader streams a full BoltDB snapshot (`MsgSnap` = `InstallSnapshot`) over TCP—which can saturate NICs if snapshots grow too large!
+
+## 2. AI Infrastructure: Stateful Checkpointing vs. Ephemeral KV Recompute
+Compare how distributed training vs. inference handle crash recovery:
+- **Distributed LLM Training** writes asynchronous multi-terabyte optimizer/weight **snapshots** (`AsyncCheckpointer` to S3/Lustre every $N$ steps) + deterministic dataloader offsets (`lastIncludedIndex`).
+- **LLM Serving (vLLM / SGLang)** avoids snapshotting KV caches to disk on crash because **recomputing Prefill from prompt tokens on another GPU replica (`~100ms`) is faster than reading gigabytes of KV state from remote disk**!

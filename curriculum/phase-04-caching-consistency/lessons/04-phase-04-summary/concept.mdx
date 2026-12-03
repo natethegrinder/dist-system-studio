@@ -1,0 +1,13 @@
+# Phase 4 Summary: Consistency & Distributed Caching Synthesis
+
+## From Classic Web Scale (Memcached) to Frontier AI Serving (vLLM / SGLang)
+
+| Dimension | Facebook Memcached (*2013*) | vLLM / SGLang Distributed KV Serving (*Modern*) |
+| :--- | :--- | :--- |
+| **State Cached** | Mutable DB rows (`user:42 -> JSON`) | Immutable causal prefix tensors (`hash(tok[0..k]) -> FP16/FP8 KV`) |
+| **Stale Write Hazard** | Solved via **64-bit Lease Tokens** | Eliminated via **Content-Addressed Token+Model Hashing**! |
+| **Thundering Herd** | Coalesced via **10ms Lease Cooldown** | Coalesced via **In-Flight Prefill Deduplication & Router Affinity** |
+| **Eviction Unit** | Slab LRU key-value item | **16-token PagedAttention block** / **RadixAttention leaf node** (`ref_count == 0`) |
+| **Routing Policy** | Stateless key hash (`key -> shard`) | **Stateful Prefix-Overlap + Queue-Depth Scoring** (*Mini-Lab 4.2*) |
+
+You now hold the complete toolkit from Phases 1–4. Head into **Phase 5: Final Project Studio** to synthesize these building blocks into a flagship capstone system!

@@ -1,0 +1,5 @@
+# Final Production Synthesis: Your Mental Map Across Modern Infrastructure
+
+- **When debugging Kubernetes**: Think **Raft (`etcd`) + MVCC (`resourceVersion`) +ZooKeeper-style Informer Watches + Controller Leases**.
+- **When architecting LLM Inference (`vLLM` / `SGLang`)**: Think **ZeroMQ Async Control Loops + NCCL Collectives + Live KV Shard Migration over FaRM-style GPUDirect RDMA + Eventually Consistent Radix Prefix Routing**.
+- **When scaling Cloud Data & Storage (`Spark`, `S3`, `Spanner`)**: Think **Deterministic Lineage Re-execution + Sharded Multi-Raft Metadata + Erasure-Coded Append-Only Extents + TrueTime/HLC Snapshot Isolation**.

@@ -1,0 +1,24 @@
+# Unreliable RPCs, Go Concurrency & At-Most-Once Deduplication
+
+> **Paper & Lab Anchor:** Birrell & Nelson, *Implementing Remote Procedure Calls* (1984) & MIT 6.5840 Lecture 2 / Lab 2 (Linearizable Single-Node KV Server).
+
+## Why RPCs Cannot Pretend to Be Local Function Calls
+
+A local function call `val := Append("k", "x")` fails only if the entire process crashes. Over a packet network, **three distinct outcomes** produce the exact same `ok == false` return value at the caller:
+
+```text
+Case A: Request Dropped          Case B: Server Crashed           Case C: Reply Dropped (DANGER!)
+Client         Server            Client         Server            Client              Server
+  |--- Append ---> X               |--- Append ---> [CRASH]         |--- Append("x") --->| (applies "x"!)
+  |   (timeout)                    |   (timeout)                    |      X <--- OK ----|
+  |--- Retry  --->| (safe)         |                                |--- Retry("x")  --->| (WITHOUT DEDUP: "xx"!)
+```
+
+- **At-Least-Once RPC** (naive client retry loop): Safe *only* for naturally idempotent reads/overwrites, **catastrophic** for `Append`, bank transfers, or non-idempotent queue pushes.
+- **At-Most-Once RPC** (client `(ClientID, SeqNum)` + server deduplication table): When `SeqNum == lastApplied[ClientID].SeqNum`, the server skips state mutation and returns `lastApplied[ClientID].CachedReply`.
+
+## Go Concurrency Pitfalls in Distributed Systems
+
+1. **Never Hold a Mutex Across an Outbound RPC (`end.Call`)**: If Node A holds `mu` while calling Node B, and Node B calls back into Node A (or stalls for 10s on a dropped packet), your entire server deadlocks.
+2. **Respect Gob / Wire Serialization Boundaries**: Never rely on mutating an RPC argument pointer expecting the caller to see it unless returned in `reply`. `simnet` deep-clones every request and reply with `encoding/gob`—just like MIT's `labrpc`—to expose shared-slice races immediately under `go test -race`.
+3. **Bound Your Deduplication Table**: Storing `seen[ClientID][SeqNum]` forever leaks memory unboundedly. When each `Clerk` issues one synchronous request at a time, `args.SeqNum` is strictly monotonic per `ClientID`—so storing a single `clientRecord{seqNum, prevValue}` per client achieves **O(clients)** memory!

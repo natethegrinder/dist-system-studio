@@ -1,0 +1,11 @@
+# Production Bridge: S3/Azure Partition Layers, Redis Slots & LLM Replica Routing
+
+## 1. AWS S3 & Azure Storage Partition Layer
+Azure Storage and AWS S3 divide global namespaces into dynamic **Key-Range Partitions** overseen by a Paxos/Raft **Partition Master** (= `ShardController`):
+- When a prefix (`s3://bucket/2026-logs/*`) experiences a hot-spot burst, the Partition Master splits the key range and assigns half to an idle Partition Server—moving ownership metadata in milliseconds while immutable underlying extents stay in place!
+
+## 2. Kubernetes `EndpointSlice` & Consistent Hash Ingress
+Standard round-robin load balancing destroys cache locality. Stateful gateways (Envoy RingHash / Maglev, Istio `DestinationRule` consistentHash) maintain a virtual-node consistent hash ring over healthy Kubernetes pod IPs so adding 1 pod reshuffles only $1/(N+1)$ of keys.
+
+## 3. Data-Parallel LLM Model Replicas
+When serving 32 replicas of **Llama-3-70B**, consistent hashing with **Bounded Load** routes requests sharing conversation/tenant IDs to the same GPU replica while capping load at $1.25\times$ average queue depth.

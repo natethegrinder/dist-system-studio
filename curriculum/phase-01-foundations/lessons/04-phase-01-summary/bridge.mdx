@@ -1,0 +1,10 @@
+# Phase 1 Production Readiness: Debugging Distributed Foundations
+
+## Top 3 Production Anti-Patterns Caught by Phase 1 Principles
+
+1. **Retry Storms Without Idempotency (Cloud Outage Classic)**:
+   When downstream latency spikes, naive client retries multiply load (`3 retries x 3 tiers = 27x amplification`) AND double-apply non-idempotent mutations unless guarded by `(ClientID, SeqNum)` + jittered backoff.
+2. **Proxying Bulk Tensors Through Control-Plane Routers**:
+   In early LLM serving gateways, passing multi-megabyte embeddings or KV states through Python HTTP proxies saturated CPU cores at <10% GPU utilization—solved by GFS-style out-of-band ZeroMQ/RDMA transfers.
+3. **Holding Locks Across Network I/O**:
+   The #1 cause of stuck Kubernetes operators and Go microservices under partial network partitions. Always copy state under lock, unlock, perform RPC with `context.WithTimeout`, then re-lock and re-verify epoch/term!

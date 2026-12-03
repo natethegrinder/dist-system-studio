@@ -1,0 +1,51 @@
+{
+  "invariants": [
+    "Durable Safety Trio: Only THREE fields must be persisted to stable storage before replying to any RPC: currentTerm, votedFor, and log[].",
+    "Volatile Derived State: commitIndex, lastApplied, nextIndex[], and matchIndex[] are safely reconstructed in RAM after reboot.",
+    "Snapshot Prefix Atomicity: Log compaction replaces log[1..lastIncludedIndex] with an application snapshot + (lastIncludedIndex, lastIncludedTerm), using InstallSnapshot for lagging followers."
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "etcd MVCC Compaction & Quota Alarms",
+      "systems": "etcd \u2022 kube-apiserver",
+      "coreMapping": "etcd triggers NOSPACE alarms and switches cluster to read-only if uncompacted Raft/MVCC revisions exceed --quota-backend-bytes.",
+      "keyTakeaways": [
+        "High-churn K8s controllers writing status every second bloat the Raft log without compaction.",
+        "Lagging followers behind the compaction horizon receive full BoltDB snapshots."
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Recompute vs. Snapshot Trade-Off",
+      "systems": "vLLM \u2022 SGLang \u2022 TorchTitan",
+      "coreMapping": "Training checkpoints weights/optimizers like Raft snapshots; inference treats prompt tokens as the compact log and recomputes KV state on node loss.",
+      "keyTakeaways": [
+        "Token prompts are 1,000x smaller than materialized FP16 KV tensors\u2014making replay cheaper than disk persistence."
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "LSM-Tree Checkpoints + WAL Truncation",
+      "systems": "RocksDB \u2022 TiKV \u2022 CockroachDB",
+      "coreMapping": "Flushing MemTables to immutable SSTables lets Raft truncate old WAL segments safely.",
+      "keyTakeaways": [
+        "Always persist state + snapshot atomically (write temp file + fsync + rename) so torn crashes never leave a gap."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Which exact set of fields in Raft MUST be persisted to disk BEFORE replying to RequestVote or AppendEntries?",
+      "options": [
+        "commitIndex, lastApplied, and role",
+        "currentTerm, votedFor, and log[] (plus latest snapshot if compacted)",
+        "nextIndex[] and matchIndex[]",
+        "electionTimeout and peer IP addresses"
+      ],
+      "answerIndex": 1,
+      "explanation": "Persisting currentTerm and votedFor prevents double-voting after reboot, and persisting log[] prevents losing acknowledged majority entries."
+    }
+  ]
+}

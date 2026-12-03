@@ -1,0 +1,13 @@
+# Production Bridge: Prefill/Decode (P/D) Disaggregation in vLLM & SGLang
+
+Live shard migration in MIT Lab 5B has a **1-to-1 modern twin** at the frontier of LLM inference: **Prefill / Decode (P/D) Disaggregation** (*Zhong et al. DistServe OSDI 2024; Mooncake FAST 2025*).
+
+## Why Disaggregate Prefill from Decode?
+- **Prefill** (processing a 32k-token prompt) is **compute-bound** (saturates Tensor Cores, high TTFT).
+- **Decode** (generating 1 token/step) is **memory-bandwidth-bound** (saturates HBM bandwidth, sensitive to ITL).
+Colocating both on the same GPU causes long prefill batches to stall ongoing decode streams by 200ms+!
+
+## P/D Disaggregation == Live Shard Migration Over RDMA!
+1. **Prefill Pool (`GID 101`)** computes the initial KV cache blocks for request `R`, transitions request `R` to `Frozen/Transferring`, and exposes RDMA memory handles.
+2. **Decode Pool (`GID 102`)** enters `Pulling` (allocating PagedAttention/Radix blocks via **NIXL / Mooncake Transfer Engine**), pulls the KV tensors over **GPUDirect RDMA** (`100–400 Gbps`), and transitions request `R` to `Serving` decode tokens!
+3. Once Decode acknowledges receipt (`DeleteShard` GC!), the Prefill worker immediately frees those HBM pages for the next incoming prompt!

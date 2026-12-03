@@ -1,0 +1,10 @@
+# Phase 3 Summary: Sharding, Transactions & RDMA Disaggregation
+
+## Phase 3 Architecture Trade-Off Matrix
+
+| Pattern | Throughput Scaling | Tail Latency | Ideal Workload |
+| :--- | :--- | :--- | :--- |
+| **Multi-Raft Sharded KV** (*Lab 5*) | Linear in `#groups` | `1–5ms` (single shard) | Partitioned metadata, tenant KV, NoSQL |
+| **2PC + TrueTime / HLC** (*Spanner*) | Scales globally | `10–80ms` (multi-shard write); `1ms` lock-free snapshot read | Financial ledgers, global relational SQL, K8s Gang Scheduling |
+| **CRAQ Chain Replication** | High read & NIC pipeline throughput | `1 hop` clean read; `N hops` write | Object store extents, read-heavy KV |
+| **One-Sided RDMA + OCC** (*FaRM*) | `100M+ ops/s` cluster-wide | `2–10µs` | Disaggregated Prefill->Decode KV transfer (Mooncake/NIXL) |

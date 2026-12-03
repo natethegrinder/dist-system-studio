@@ -1,0 +1,50 @@
+{
+  "invariants": [
+    "Chaos Engineering Rule #1: Any invariant not tested under packet loss, asymmetric partitions, crash-restart, and `go test -race` is broken in production.",
+    "Observability Rule #2: Structured Space-Time event tracing turns impossible timing Heisenbugs into inspectable causal timelines.",
+    "Systems Design Rule #3: Keep consensus on the control plane, content-hash immutable data wherever possible, and separate safety invariants from performance hints!"
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "Course Synthesis: Cloud-Native Control Planes",
+      "systems": "etcd \u2022 kube-apiserver \u2022 Operators",
+      "coreMapping": "Linearizable Raft WAL + optimistic CAS + level-triggered watch loops.",
+      "keyTakeaways": [
+        "You can now read etcd & Kubernetes controller source code fluently."
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Course Synthesis: Distributed AI Serving",
+      "systems": "vLLM \u2022 SGLang \u2022 Mooncake \u2022 NIXL",
+      "coreMapping": "Paged/Radix KV caching + RDMA P/D disaggregation + cache-aware load routing.",
+      "keyTakeaways": [
+        "You can now reason rigorously about TTFT, ITL, HBM pressure, and prefix routing."
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "Course Synthesis: Planet-Scale Storage",
+      "systems": "S3 \u2022 Azure Storage \u2022 Spanner \u2022 Spark",
+      "coreMapping": "Control/data separation + sharded consensus + tunable consistency.",
+      "keyTakeaways": [
+        "Use the Interactive Simulators and Mini-Labs anytime to test protocol edge cases!"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Across Kubernetes, GFS/S3, and Disaggregated vLLM/SGLang, what single architectural principle allows a small metadata control plane to coordinate terabytes/second of throughput?",
+      "options": [
+        "Storing all byte payloads directly inside the Raft log.",
+        "Strict Control Plane vs. Data Plane separation: consensus/routers manage small metadata & epochs while bulk chunks/KV tensors stream peer-to-peer!",
+        "Disabling checksums and retries.",
+        "Running everything inside a single thread."
+      ],
+      "answerIndex": 1,
+      "explanation": "Decoupling lightweight metadata coordination from peer-to-peer bulk data movement is the foundational scaling law of distributed systems."
+    }
+  ]
+}

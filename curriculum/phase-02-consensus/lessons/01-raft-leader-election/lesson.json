@@ -1,0 +1,64 @@
+{
+  "invariants": [
+    "Election Safety (\u00a75.2): At most one leader can be elected in a given term (guaranteed because each server votes at most once per term and two majorities of N always intersect!).",
+    "Monotonic Term Clock: Terms act as a logical Lamport clock; discovering Term > currentTerm forces immediate step-down to Follower.",
+    "Election Restriction (\u00a75.4.1): A voter denies its vote if its own last log entry is more up-to-date (higher LastLogTerm, or equal term and longer length) than the candidate's."
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "etcd Odd-Cluster Sizing & PreVote",
+      "systems": "etcd \u2022 kube-apiserver \u2022 Lease API",
+      "coreMapping": "etcd implements Raft in Go; PreVote prevents partitioned minority nodes from disrupting stable leaders with inflated terms.",
+      "keyTakeaways": [
+        "3 nodes tolerate 1 AZ/node loss; 5 nodes tolerate 2.",
+        "K8s operators piggyback on etcd consensus via coordination.k8s.io/v1 Leases."
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Control-Plane Membership vs. Hot-Path Serving",
+      "systems": "Ray GCS \u2022 NVIDIA Dynamo \u2022 KServe",
+      "coreMapping": "Consensus manages GPU worker membership and leader failover for cluster schedulers without touching token generation.",
+      "keyTakeaways": [
+        "Keep synchronous quorum writes strictly off the 10ms decode loop.",
+        "Router epochs derived from etcd leases fence zombie prefill/decode workers."
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "Metadata Partition Leaders",
+      "systems": "CockroachDB \u2022 TiKV \u2022 Kafka KRaft",
+      "coreMapping": "Apache Kafka replaced ZooKeeper with KRaft (Kafka Raft) to unify broker metadata leadership in a single consensus log.",
+      "keyTakeaways": [
+        "KRaft scales to millions of partitions by keeping active controller state hot in memory on Raft followers."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Peer A has last log entry (index=5, term=2). Peer B has last log entry (index=3, term=3). Which peer's log is considered more up-to-date by Raft \u00a75.4.1?",
+      "options": [
+        "Peer A, because index 5 > index 3.",
+        "Peer B, because Raft compares LastLogTerm first (term 3 > term 2), and only uses length to break ties!",
+        "Both are equally up-to-date.",
+        "Neither can become leader."
+      ],
+      "answerIndex": 1,
+      "explanation": "Raft \u00a75.4.1 compares the term of the last log entry first: higher last term always wins regardless of log length."
+    },
+    {
+      "id": "q2",
+      "question": "Why does adding a 4th node to a 3-node etcd/Raft cluster HURT write availability instead of improving it?",
+      "options": [
+        "Raft forbids even numbers in its message format.",
+        "In a 4-node cluster, majority quorum rises from 2 to 3, so losing 2 nodes STILL halts the cluster\u2014same fault tolerance (1 failure) as 3 nodes, with more nodes that can fail!",
+        "4 nodes cause deterministic split votes every single election.",
+        "Go channels block on even buffer sizes."
+      ],
+      "answerIndex": 1,
+      "explanation": "Majority of 4 is 3, meaning only 4 - 3 = 1 node can fail\u2014identical to a 3-node cluster, but with higher failure surface and quorum latency."
+    }
+  ]
+}

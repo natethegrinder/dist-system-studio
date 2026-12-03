@@ -1,0 +1,62 @@
+{
+  "invariants": [
+    "KV Cache Memory Math: For Llama-3-70B (FP16), 1 token of KV cache consumes ~320 KB\u2014a single 32k-token context takes ~10 GB of HBM!",
+    "Prefix Dependency Invariant: Causal self-attention means KV state at token position i depends ONLY on tokens [0..i]\u2014making shared prefixes reusable across requests!",
+    "Cache-Affinity vs. Load-Imbalance Trade-off: Routing strictly to the replica with the longest cached prefix causes hot-spot queueing unless balanced by a queue-depth penalty!"
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "Inference Gateway Extension (envoy-ai-gateway / GIE)",
+      "systems": "Kubernetes Gateway API Inference Extension \u2022 KServe",
+      "coreMapping": "Kubernetes Gateway Inference Extension (EPP) scrapes real-time KV-cache utilization & queue metrics from vLLM/SGLang pods to make prefix- and load-aware routing decisions.",
+      "keyTakeaways": [
+        "CPU utilization is useless for autoscaling LLMs\u2014autoscale on KV-cache % and waiting queue depth!"
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "SGLang RadixAttention & vLLM APC",
+      "systems": "SGLang sgl-router (Rust) \u2022 vLLM V1 APC",
+      "coreMapping": "Combines tree/block-hash prefix matching with load-aware spillover and LRU leaf eviction.",
+      "keyTakeaways": [
+        "Evict leaf nodes before parent prefixes in RadixAttention to preserve shared roots!"
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "Distributed KV Disaggregated Pools",
+      "systems": "Mooncake Store \u2022 LMCache \u2022 Redis/Dragonfly",
+      "coreMapping": "Pools idle CPU DRAM and NVMe across the cluster into a global L2/L3 content-addressed KV cache.",
+      "keyTakeaways": [
+        "Amortizes expensive long-context (128k+) prefill compute across an entire GPU fleet."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Why does causal self-attention allow vLLM and SGLang to share KV cache blocks across completely different user requests?",
+      "options": [
+        "Attention weights are randomly re-initialized every token.",
+        "In causal (autoregressive) attention, token k's Key and Value vectors depend strictly on tokens [0..k] and never on future tokens [k+1..N]!",
+        "All prompts have the exact same token length.",
+        "KV caches only store the final output token."
+      ],
+      "answerIndex": 1,
+      "explanation": "Causal masking ensures tokens [0..k] produce identical K/V tensors whenever the exact token prefix [0..k] matches."
+    },
+    {
+      "id": "q2",
+      "question": "What happens if an LLM router dispatches 100% of requests sharing a popular system prompt to the single GPU holding that prefix without a queue-depth penalty?",
+      "options": [
+        "Throughput increases infinitely.",
+        "That single GPU suffers severe queueing delay and HBM exhaustion while the other N-1 GPUs sit idle!",
+        "NCCL automatically moves the HTTP socket.",
+        "The tokenizer rejects the requests."
+      ],
+      "answerIndex": 1,
+      "explanation": "Cache affinity must always be balanced against replica queue depth/HBM pressure so hot prefixes cleanly replicate onto additional workers under load."
+    }
+  ]
+}

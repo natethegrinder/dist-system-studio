@@ -1,0 +1,22 @@
+# Live Shard Migration: Fencing Split-Brain & Atomic Dedup Transfer
+
+> **Lab Anchor:** MIT 6.5840 Lab 5B (*Sharded Key/Value Service*).
+
+## The Zero-Downtime Handoff State Machine
+
+Suppose Config `#1` assigns **Shard 0** to `GID 101` and **Shard 1** to `GID 102`. Config `#2` moves **Shard 0** to `GID 102` while Shard 1 stays untouched.
+1. **Per-Shard Independence**: `GID 102` **keeps serving Shard 1 continuously** without interruption while Shard 0 migrates!
+2. **4-State Per-Shard Lifecycle**:
+   - `Serving`: Owns shard at current `configNum`; serves `Get`/`Put`/`Append`.
+   - `Frozen` (*Outgoing*): Stepped to `configNum+1`; immediately rejects client RPCs with `ErrWrongGroup`, keeping an immutable snapshot ready for `PullShard`.
+   - `Pulling` (*Incoming*): Stepped to `configNum+1`; rejects client RPCs until `PullShard(configNum, shard)` succeeds and is committed into **its own Raft log**!
+   - `GC` (*Garbage Collection*): Once `GID 102` commits the pulled shard, it tells `GID 101` `DeleteShard(configNum, shard)` to reclaim RAM.
+
+```text
+Client                  GID 101 (Old Owner)                     GID 102 (New Owner)
+  |-- Put(k) ---------> | [Frozen @ Cfg#2]                       | [Pulling @ Cfg#2]
+  |<-- ErrWrongGroup ---|                                        |
+  |                     | <------- PullShard(Cfg#2, S0) -------- |
+  |                     | -------- {Data + DedupMap} ----------> | -> Raft Commit InstallShard!
+  |-- Retry Put(k) --------------------------------------------> | [Serving @ Cfg#2] -> OK!
+```

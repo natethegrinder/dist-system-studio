@@ -1,0 +1,31 @@
+# Google File System (GFS): Chunk Leases, Mutation Order & Relaxed Consistency
+
+> **Paper Anchor:** Ghemawat, Gobioff & Leung, *The Google File System* (SOSP 2003 — MIT 6.5840 Lecture 3).
+
+## Architectural Breakthrough: Decoupling Metadata from Bulk Data
+
+GFS was built to store multi-terabyte files across thousands of failure-prone disks for workloads dominated by **large streaming reads** and **concurrent producer `RecordAppend`s**. Two structural decisions made a *single* GFS Master scale to thousands of clients:
+
+1. **Huge 64 MB Chunks**: Reduces metadata table size by orders of magnitude so the entire namespace and chunk->location map fit in Master RAM (~64 bytes of metadata per 64 MB chunk).
+2. **Strict Control/Data Plane Split**: Clients ask the Master *where* chunk replicas live once, cache that location for minutes, and stream gigabytes directly to Chunkservers—keeping the Master completely off the byte-transfer hot path.
+
+```text
+                 1. GetChunkLocations(file, idx)
+      +--------+ ------------------------------> +------------------+
+      |        | <------------------------------ |    GFS Master    |
+      | Client |   {Primary: CS1, Sec: [CS2,CS3]}| (60s Lease Mgr)  |
+      +--------+                                 +------------------+
+       |      \  2. Pipeline Data Push (Chain: Client -> CS1 -> CS2 -> CS3)
+       |       +-------------------------------> +-----+  +-----+  +-----+
+       |  3. Write Control RPC (to Primary CS1)  | CS1 |->| CS2 |->| CS3 |
+       +---------------------------------------> +-----+  +-----+  +-----+
+                                                 Primary   Sec 1    Sec 2
+                                                 (assigns serial offset & forwards order)
+```
+
+## Why GFS Chose Relaxed Consistency (and Where It Bit Google)
+
+Look closely at Step 2 vs. Step 3:
+- **Data flow is pipelined** along the closest network topology (`Client -> CS1 -> CS2 -> CS3`) to saturate full-duplex NIC bandwidth.
+- **Control flow is serialized** by Primary `CS1`. If Secondary `CS3` fails to apply a write after data was pushed, the client retries `RecordAppend`: chunks end up with **padding or duplicate records at different byte offsets across replicas** (*at-least-once defined regions interspersed with inconsistent regions*).
+- This trade-off worked when MapReduce readers tolerated duplicate records via record checksums + unique IDs, **until** downstream teams built databases (Bigtable) wanting strict linearizability—directly motivating **Paxos/Raft consensus** in Phase 2 (`Colossus` & `Spanner`)!

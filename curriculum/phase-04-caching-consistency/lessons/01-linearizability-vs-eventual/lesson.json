@@ -1,0 +1,50 @@
+{
+  "invariants": [
+    "Linearizability (Strongest Single-Object): Every operation appears to take effect atomically at a single point in real-time between its invocation and response.",
+    "Causal Consistency (COPS): Operations that are causally related (read-then-write, same client thread) are seen in the same order by every node, while concurrent writes may commute!",
+    "Quorum Intersection (R + W > N): In Dynamo-style replicators without a leader, reading R replicas and writing W replicas guarantees seeing the latest timestamped version iff R + W > N."
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "Stale Informer Cache vs. Live etcd Read",
+      "systems": "kube-apiserver \u2022 client-go",
+      "coreMapping": "Reading from a local Informer cache is Sequential/FIFO (fast, slightly stale); mutating with resourceVersion CAS hits linearizable etcd!",
+      "keyTakeaways": [
+        "Read locally for speed; enforce linearizability on mutations via CAS."
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Optimization Hints vs. Safety State",
+      "systems": "SGLang Router \u2022 Mooncake Directory",
+      "coreMapping": "Prefix-cache routing tables are optimization hints (eventual consistency is ideal!), whereas RDMA buffer reference counts during DMA require strict fencing.",
+      "keyTakeaways": [
+        "Stale route = minor TTFT recompute; stale DMA free = memory corruption!"
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "S3 Strong Consistency & Dynamo R+W>N",
+      "systems": "AWS S3 \u2022 Cassandra \u2022 DynamoDB",
+      "coreMapping": "S3 eliminated S3Guard by making metadata writes linearizable; DynamoDB offers both Eventually Consistent (0.5x cost) and Strongly Consistent reads.",
+      "keyTakeaways": [
+        "Match consistency cost to business invariant."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Why can an SGLang / vLLM prefix-cache router safely use an eventually consistent routing table instead of Raft?",
+      "options": [
+        "Because GPUs never evict KV cache blocks.",
+        "Because routing metadata is an optimization hint: a stale cache-hit prediction merely triggers a local Prefill recompute on the worker without corrupting output!",
+        "Because HTTP routers cannot run Go code.",
+        "Because tokenizers fix stale weights."
+      ],
+      "answerIndex": 1,
+      "explanation": "Separating safety invariants from performance hints lets routers run lock-free in nanoseconds while workers validate actual local HBM blocks."
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "mini-lab-4.2",
+  "phaseId": "phase-04-caching-consistency",
+  "lessonId": "03-llm-prefix-caching-routing",
+  "title": "Mini-Lab 4.2: Radix Prefix-Cache-Aware LLM Request Router",
+  "difficulty": "Advanced",
+  "estimatedMinutes": 40,
+  "description": "Build a cache-aware LLM serving router inspired by SGLang Router and vLLM Automatic Prefix Caching: score workers using longest token-block prefix overlap minus queue-depth load penalty under eventually consistent cache eviction updates.",
+  "editableFiles": ["prefixrouter.go"],
+  "readOnlyFiles": ["prefixrouter_test.go"],
+  "tasks": [
+    {
+      "id": "task-1",
+      "testName": "TestLongestPrefixAffinityRouting",
+      "title": "Route shared system-prompt requests to the replica holding the longest matching prefix",
+      "hint": "Compute longest shared prefix length (in token blocks) between request blocks and each worker's cached prefix tree/set."
+    },
+    {
+      "id": "task-2",
+      "testName": "TestLoadBalanceSpilloverWhenHotReplicaSaturated",
+      "title": "Spill traffic to idle replicas when queue-depth penalty outweighs prefix hit savings",
+      "hint": "Score each healthy worker as (matchedBlocks * HitWeight) - (queueDepth * QueuePenalty), breaking ties by lowest queueDepth then lexical workerID."
+    }
+  ]
+}

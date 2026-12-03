@@ -1,0 +1,50 @@
+{
+  "invariants": [
+    "Phase 3 Synthesis #1: Scale out stateful throughput by combining deterministic sharding with independent consensus groups (Multi-Raft).",
+    "Phase 3 Synthesis #2: Live state migration (MIT Lab 5B == LLM P/D Disaggregation) requires fencing old owners and migrating deduplication/metadata atomically.",
+    "Phase 3 Synthesis #3: Avoid cross-shard 2PC on latency-critical paths whenever single-shard keys, sagas, or immutable content-addressed blocks suffice!"
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "Phase 3 -> K8s Sharding & Gang Scheduling",
+      "systems": "EndpointSlice \u2022 Kueue \u2022 StatefulSet",
+      "coreMapping": "Consistent hash rings route stateful traffic; atomic gang reservation avoids multi-GPU deadlocks.",
+      "keyTakeaways": [
+        "Keep hot data sharded and control coordination lightweight."
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Phase 3 -> P/D Disaggregation Mastery",
+      "systems": "SGLang Mooncake \u2022 vLLM NIXL",
+      "coreMapping": "Live KV-shard handoff over RDMA decouples compute-bound Prefill from bandwidth-bound Decode.",
+      "keyTakeaways": [
+        "Phase 4 next: routing requests to cached prefixes across GPU HBM & DRAM!"
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "Phase 3 -> Global Cloud Storage",
+      "systems": "Spanner \u2022 CockroachDB \u2022 Azure Storage",
+      "coreMapping": "Multi-Paxos/Raft shards + range splits + pipelined extent chains.",
+      "keyTakeaways": [
+        "TrueTime/HLC enables lock-free historical snapshot reads at global scale."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Which MIT 6.5840 paper's mechanism directly underpins Mooncake and NVIDIA NIXL's zero-CPU KV-cache transfers between Prefill and Decode GPUs?",
+      "options": [
+        "Bitcoin Proof-of-Work",
+        "FaRM's kernel-bypass one-sided RDMA reads/writes over registered memory regions",
+        "Two-Phase Locking over HTTP/1.1",
+        "SUNDR fork consistency"
+      ],
+      "answerIndex": 1,
+      "explanation": "FaRM pioneered kernel-bypass one-sided RDMA DMAs with optimistic completion/version checks\u2014the exact architecture of modern RDMA KV transfer engines."
+    }
+  ]
+}

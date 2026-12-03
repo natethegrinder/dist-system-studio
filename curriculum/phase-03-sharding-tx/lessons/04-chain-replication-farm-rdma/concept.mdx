@@ -1,0 +1,13 @@
+# Chain Replication (CRAQ) & Kernel-Bypass One-Sided RDMA (FaRM)
+
+> **Paper Anchors:** van Renesse & Schneider, *Chain Replication* (OSDI 2004); Terrace & Freedman, *CRAQ* (USENIX 2009); Dragojević et al., *FaRM: Fast Remote Memory* (NSDI 2015 — MIT 6.5840 Lectures 10 & 14).
+
+## 1. Chain Replication & CRAQ: High-Throughput Pipelining
+In Raft, the Leader fans out every `AppendEntries` payload to $N-1$ followers—making the **Leader's outbound NIC** the bottleneck!
+- **Chain Replication** arranges replicas as `Head -> Mid -> Tail`. Writes pipeline cleanly link-by-link; once `Tail` applies a write, it is guaranteed durable everywhere!
+- **CRAQ (*Chain Replication with Apportioned Queries*)**: Every node stores `[clean v1]`, and while an update `v2` propagates down the chain, nodes mark `v2` **dirty** until the Tail sends back an `ACK` marking `v2` **clean**. Any node serves `clean` keys locally with **strict linearizability**!
+
+## 2. FaRM: Bypassing Both the OS Kernel and the Remote CPU via RDMA
+Standard TCP RPC latency (`~100–300µs`) is dominated by OS kernel interrupts, socket copies, and thread context switches. **FaRM** uses **RDMA (Remote Direct Memory Access)** over RoCE/InfiniBand (`~2–5µs`!):
+- **One-Sided RDMA Reads** fetch memory structs directly from a remote server's pinned DRAM via its SmartNIC—**zero remote CPU cycles**!
+- **Optimistic Concurrency Control (OCC)**: Reads check per-cache-line 64-bit version numbers before and after RDMA DMAs to detect torn concurrent writes without read locks.

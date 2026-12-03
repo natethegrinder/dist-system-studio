@@ -1,0 +1,51 @@
+{
+  "invariants": [
+    "Linearizable Writes + FIFO Client Reads: ZooKeeper serializes all writes globally via ZAB (zxid), while allowing ANY replica to serve fast local reads in per-client monotonic zxid order!",
+    "Read-Your-Writes Without Quorum RTT: Attaching the client's lastSeenZxid to requests prevents a client reconnecting to a lagging replica from ever seeing time travel backward.",
+    "One-Shot Watches: Watch triggers fire before any new read results on that session, letting clients maintain local caches without polling storms."
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "List-Watch & SharedInformer Caches",
+      "systems": "kube-apiserver Watch Cache \u2022 client-go",
+      "coreMapping": "LIST at resourceVersion X followed by streaming WATCH >= X mirrors ZooKeeper's zxid-anchored watch model.",
+      "keyTakeaways": [
+        "kube-apiserver's internal Watch Cache serves Watches from RAM without touching etcd disk.",
+        "Bookmark events advance client resourceVersion during quiet periods to avoid expensive full re-LISTs."
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Zero-RTT Local Worker Topology Reads",
+      "systems": "SGLang Router \u2022 Envoy xDS \u2022 Ray Serve",
+      "coreMapping": "Inference gateways watch control-plane membership asynchronously and route every token request from lock-free local memory.",
+      "keyTakeaways": [
+        "Eventual watch propagation (~50ms) is paired with fast HTTP/ZeroMQ connection health circuit-breakers."
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "Avoiding Herd Effects with Sequential Watches",
+      "systems": "Apache ZooKeeper \u2022 HBase \u2022 ClickHouse",
+      "coreMapping": "Sequential ephemeral nodes chain watchers 1-by-1 so failover wakes O(1) clients instead of triggering O(N^2) notification storms.",
+      "keyTakeaways": [
+        "Always watch your immediate predecessor rather than a global lock root."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "How does ZooKeeper scale read throughput linearly as you add more servers to a cluster?",
+      "options": [
+        "By sharding every znode onto a single machine with no replication.",
+        "By serving reads locally from any follower's RAM with FIFO client-order guarantees (zxid), reserving quorum broadcast strictly for writes.",
+        "By disabling disk persistence on leaders.",
+        "By caching all reads in client DNS servers."
+      ],
+      "answerIndex": 1,
+      "explanation": "Local follower reads avoid leader bottlenecks and quorum RTTs at the trade-off of potentially returning slightly stale values unless preceded by sync()."
+    }
+  ]
+}

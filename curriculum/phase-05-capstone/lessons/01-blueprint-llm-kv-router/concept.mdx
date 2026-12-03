@@ -1,0 +1,38 @@
+# Capstone Blueprint 1: Prefix-Cache-Aware Distributed LLM Serving Router
+
+> **Synthesizes:** Phase 1 (Async RPC & Concurrency) + Phase 2 (Control-Plane Membership Leases) + Phase 3 (Bounded-Load Sharding & P/D Disaggregation) + Phase 4 (RadixAttention Prefix Routing).
+
+## System Architecture
+
+```text
+                       +---------------------------------------------------+
+  OpenAI HTTP/SSE ---> |     Go Distributed Prefix Router (Stateless HA)   |
+  /v1/chat/completions |  - Rolling 16-token xxHash64 Block Tokenizer      |
+                       |  - Concurrent Radix Tree (prefix -> worker set)   |
+                       |  - Score = alpha*PrefixHit - beta*Queue - gamma*HBM|
+                       +---------+--------------------+--------------------+
+                                 |                    |  Async ZMQ/gRPC KV Eviction &
+                     SSE Stream  |                    |  Queue Heartbeats (every 100ms)
+               +-----------------+      +-------------+--------------+
+               v                        v                            v
+     +-------------------+    +-------------------+        +-------------------+
+     | GPU Worker Pool 0 |    | GPU Worker Pool 1 | <====> | Shared L2 DRAM KV |
+     | (vLLM / SGLang)   |    | (vLLM / SGLang)   |  RDMA  | Pool (Optional)   |
+     +-------------------+    +-------------------+        +-------------------+
+```
+
+## Core Implementation Milestones
+
+1. **Milestone A — Block-Hash Radix Index (`pkg/radix`)**:
+   - Tokenize or chunk prompts into 16-token blocks (`h_i = xxhash64(h_{i-1} || block_i)`).
+   - Maintain a thread-safe Radix Tree mapping block-hash chains to `map[WorkerID]lastSeenEpoch` with background TTL/LRU pruning.
+2. **Milestone B — Hybrid Affinity + Load Scorer (`pkg/router`)**:
+   - Implement `SelectWorker(blocks)` combining longest matched prefix, real-time `inFlightRequests` (incremented atomically on dispatch!), and worker-reported `kvCacheUsagePct`.
+   - Optimistically insert dispatched blocks into the tree for the chosen worker to prevent 50 concurrent identical RAG requests from scattering across all 16 GPUs (**thundering-herd coalescing**!).
+3. **Milestone C — Worker Membership & Fault-Injection Harness (`pkg/chaos`)**:
+   - Simulate worker slowdowns (straggler ITL), sudden HBM eviction storms, stale heartbeats (`200ms` lag), and mid-stream worker crashes; measure **Prefix Hit Rate %**, **P50/P99 TTFT**, and **Load Variance**.
+
+## Acceptance & Chaos Verification Checklist
+- [ ] **Skewed RAG Workload Benchmark**: Achieves **>80% KV block hit rate** vs. `<15%` under Round-Robin across 8 workers.
+- [ ] **Hot-Prefix Burst Guard**: Under 200 concurrent requests to the exact same 16k prompt, P99 TTFT stays within `1.4x` of unloaded single-GPU TTFT by spilling cleanly to a 2nd/3rd replica rather than queueing 200-deep on 1 GPU.
+- [ ] **Zero Data Races**: Passes `go test -race -count=5 ./...` under concurrent routing, heartbeats, and node crashes.

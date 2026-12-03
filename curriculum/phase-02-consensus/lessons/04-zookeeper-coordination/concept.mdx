@@ -1,0 +1,17 @@
+# Apache ZooKeeper: ZAB Broadcast, Linearizable Writes & Client Watches
+
+> **Paper Anchor:** Hunt, Konar, Junqueira & Reed, *ZooKeeper: Wait-Free Coordination for Internet-Scale Systems* (USENIX ATC 2010 — MIT 6.5840 Lecture 9).
+
+## Why ZooKeeper Relaxes Read Linearizability on Purpose
+
+In pure Raft (`Lab 4`), **both reads and writes go through the single Leader**. If 10,000 workers read configuration flags 100 times/second (`99.9%` read workload), the single Leader becomes a CPU/NIC bottleneck—and adding more followers *slows down* writes without adding read capacity!
+
+ZooKeeper solves this with an asymmetric consistency contract:
+1. **Writes are Linearizable**: All `setData`/`create` mutations route to the ZAB Leader, receive a globally ordered transaction ID (`zxid`), and commit across a quorum.
+2. **Reads are Local & FIFO-Ordered**: Any follower serves `getData` immediately from local RAM (**no quorum RTT!**), tagging the response with its latest `zxid`.
+   - **Caveat**: A local follower read can return **slightly stale data** if it hasn't yet applied the latest write!
+   - **Escape Hatch**: Calling `sync(path)` + `getData(path)` flushes the leader-to-follower pipeline when strict linearizable reads are needed.
+
+## Coordinating Without Blocking Locks: Ephemeral Znodes + Watches
+- **Ephemeral Znodes** automatically vanish if the client's session heartbeats expire—ideal for **worker liveness discovery**!
+- **Sequential Ephemeral Znodes (`/lock/n-0001`, `/lock/n-0002`)**: Avoids the **Herd Effect** on lock release! Instead of all 1,000 waiters watching `/lock`, waiter `k` watches *only* predecessor `k-1`—waking **one** client per lock handoff!

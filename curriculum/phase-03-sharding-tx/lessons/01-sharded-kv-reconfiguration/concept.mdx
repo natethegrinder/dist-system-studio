@@ -1,0 +1,23 @@
+# Sharded Key-Value Stores & Versioned Configuration Controllers
+
+> **Lab Anchor:** MIT 6.5840 Lab 5A (*Shard Controller*) & Karger et al., *Consistent Hashing and Random Trees* (STOC 1997).
+
+## Horizontal Scaling via Orthogonal Raft Groups
+
+Consensus replicates faults; **Sharding** partitions load. A sharded storage engine splits the keyspace into fixed logical **Shards** (e.g., `NShards = 10` in MIT Lab 5, `16,384` hash slots in Redis Cluster) mapped onto independent **Replica Groups (`GID 101`, `GID 102`, ...)**—each running its own 3- or 5-node Raft cluster!
+
+```text
+           1. Query(-1) -> Config #4: {Shard 0..4 -> GID 101, Shard 5..9 -> GID 102}
++--------+ ------------------------------------------------------------------------> +-------------------+
+| Clerk  |                                                                           | Shard Controller  |
++--------+ ---- Put("user:7") [shard 2] ---> +-------------------------+             | (3-Node Raft Log) |
+     \                                       | Replica Group GID 101   |             +-------------------+
+      +-------- Get("order:9") [shard 8] --> +-------------------------+
+                                             | Replica Group GID 102   |
+                                             +-------------------------+
+```
+
+## Classic Go Pitfall: Non-Deterministic Map Iteration Inside Raft!
+
+In Go, iterating `for gid := range groups` randomizes iteration order on every run. If Replica 0 of your Raft-backed `ShardController` iterates `[101, 102]` while Replica 1 iterates `[102, 101]`, **their replicated state machines diverge immediately despite having identical Raft logs!**
+Always extract keys into a slice, call `sort.Ints(gids)`, and compute deterministic quotas (`NShards / len(gids)` with remainder assigned to lowest GIDs).

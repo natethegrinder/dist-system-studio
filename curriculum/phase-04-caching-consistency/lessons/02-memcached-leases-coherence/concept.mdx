@@ -1,0 +1,21 @@
+# Scaling Memcache at Facebook: Leases, Stale Sets & Gutter Pools
+
+> **Paper Anchor:** Nishtala et al., *Scaling Memcache at Facebook* (NSDI 2013 — MIT 6.5840 Lecture 16 & Mini-Lab 4.1).
+
+## Two Deadly Bugs in Naive Look-Aside Caching
+
+In a standard look-aside cache (`Read Cache -> Miss -> Read DB -> Set Cache`; on write: `Update DB -> Delete Cache`):
+
+```text
+Reader A                  Memcached                 MySQL Primary              Writer B
+   |-- Get(k) -> MISS ------>|                            |                       |
+   |-- SELECT k ------------>|--------------------------->| (returns v1)          |
+   |   (Reader A GC pause!)  |                            |<--- UPDATE k = v2 ----|
+   |                         |<------ Delete(k) ----------|-----------------------|
+   |-- Set(k, v1) ---------->| [POISONED WITH v1 FOREVER!]|
+```
+
+### How Facebook's **Leases** Solve Both Bugs with One Mechanism!
+1. **Stale-Set Elimination**: On miss, Memcached hands Reader A a 64-bit **`LeaseToken = #104`**. When Writer B calls `Delete(k)`, Memcached deletes any stored value **AND invalidates `#104`**. When Reader A wakes up and calls `SetWithLease(k, v1, #104)`, Memcached rejects it!
+2. **Thundering Herd Suppression**: If 1,000 web threads miss on a celebrity post simultaneously, Memcached grants a lease ONLY to the 1st thread and returns **`HOT_MISS` (wait 10ms & retry cache)** to the other 999—saving the database from collapse!
+3. **Gutter Pools**: When a Memcached box crashes, redirecting 1% of hot keys to a small dedicated **Gutter Pool** with short TTLs protects MySQL even if the keys aren't invalidated.

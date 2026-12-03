@@ -1,0 +1,25 @@
+{
+  "id": "mini-lab-4.1",
+  "phaseId": "phase-04-caching-consistency",
+  "lessonId": "02-memcached-leases-coherence",
+  "title": "Mini-Lab 4.1: Memcached Lease Tokens & Stale-Set Prevention",
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 30,
+  "description": "Implement Facebook Memcached's lease mechanism (Nishtala et al., NSDI 2013) to solve both the stale-set consistency bug (concurrent Delete invalidating an in-flight DB fill) and thundering herds.",
+  "editableFiles": ["leasecache.go"],
+  "readOnlyFiles": ["leasecache_test.go"],
+  "tasks": [
+    {
+      "id": "task-1",
+      "testName": "TestPreventStaleSetAfterInvalidate",
+      "title": "Invalidate outstanding lease token on Delete so slow DB readers cannot overwrite cache with stale data",
+      "hint": "Issue a monotonic uint64 lease token on cache miss; clear activeLease[key] on Delete(key), and accept SetWithLease ONLY if token == activeLease[key]!"
+    },
+    {
+      "id": "task-2",
+      "testName": "TestThunderingHerdCooldown",
+      "title": "Coalesce concurrent cache misses within lease cooldown window",
+      "hint": "If an unexpired lease is already outstanding on key, return StatusHotMiss instead of issuing duplicate DB fill leases."
+    }
+  ]
+}

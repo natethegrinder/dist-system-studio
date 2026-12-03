@@ -1,0 +1,37 @@
+{
+  "id": "mini-lab-2.1",
+  "phaseId": "phase-02-consensus",
+  "lessonId": "01-raft-leader-election",
+  "title": "Mini-Lab 2.1: Raft Randomized Election Timer & RequestVote State Machine",
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 45,
+  "description": "Implement Raft leader election (§5.2 & §5.4.1) over simnet: randomized election timeouts, parallel RequestVote RPCs without holding locks across network calls, term step-downs, and the up-to-date log safety check.",
+  "editableFiles": ["raft_election.go"],
+  "readOnlyFiles": ["raft_election_test.go"],
+  "tasks": [
+    {
+      "id": "task-1",
+      "testName": "TestInitialLeaderElection",
+      "title": "Elect a unique single leader in a 5-peer cluster",
+      "hint": "Randomize election timeouts between 160ms and 320ms, transition to Candidate, increment currentTerm, vote for self, and send RequestVote in parallel goroutines."
+    },
+    {
+      "id": "task-2",
+      "testName": "TestPartitionedLeaderReElection",
+      "title": "Elect a new leader in the majority partition when old leader is isolated",
+      "hint": "Require > len(peers)/2 votes to win, and send periodic empty AppendEntries heartbeats (every ~45ms) while Leader."
+    },
+    {
+      "id": "task-3",
+      "testName": "TestHealAndOldLeaderStepDown",
+      "title": "Force stale leader to step down to Follower when partition heals",
+      "hint": "In every RPC handler and reply callback, if Term > rf.currentTerm, immediately set currentTerm = Term, role = RoleFollower, and votedFor = -1."
+    },
+    {
+      "id": "task-4",
+      "testName": "TestElectionUpToDateLogRestriction",
+      "title": "Enforce §5.4.1 Election Safety (up-to-date log check)",
+      "hint": "Compare LastLogTerm first, breaking ties with LastLogIndex >= myLastIndex; do NOT reset election timer when denying a vote!"
+    }
+  ]
+}

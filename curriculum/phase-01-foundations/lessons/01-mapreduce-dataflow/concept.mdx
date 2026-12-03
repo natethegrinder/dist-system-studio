@@ -1,0 +1,38 @@
+# MapReduce: Coordinator, Stragglers & Deterministic Re-Execution
+
+> **Paper Anchor:** Jeffrey Dean & Sanjay Ghemawat, *MapReduce: Simplified Data Processing on Large Clusters* (OSDI 2004 — MIT 6.5840 Lecture 1 & Lab 1).
+
+## Why MapReduce Matters as Your First Distributed System
+
+At single-machine scale, a memory error or slow thread is rare. Across **2,000 commodity machines**, disk stalls, kernel panics, TCP resets, and thermal throttling happen **continuously during a single job**. Dean and Ghemawat's core insight was to **hide distributed fault recovery behind a restricted functional programming model**:
+
+- **`Map(k1, v1) -> list(k2, v2)`**: Statelessly transforms an input split into intermediate key-value pairs partitioned across `R` reduce buckets via `hash(k2) mod R`.
+- **`Reduce(k2, list(v2)) -> list(v3)`**: Aggregates all values sharing an intermediate key `k2` after sorting/grouping.
+
+Because neither `Map` nor `Reduce` mutates shared global state, **task re-execution is the universal recovery primitive**.
+
+```text
+Input Splits        Map Workers           Local Disk (M x R)        Reduce Workers       GFS Output
++----------+     +---------------+      +-------------------+     +----------------+    +----------+
+| Split 0  | --> | Worker A (ok) | ---> | mr-0-0 | mr-0-1   | --> |                | -> | mr-out-0 |
++----------+     +---------------+      +-------------------+     | Reduce #0      |    +----------+
+| Split 1  | --> | Worker B (X!) |                                | (waits for ALL |
+|          |     | lease timeout | ---> | mr-1-0 | mr-1-1   | --> |  M maps first!)| -> | mr-out-1 |
+|          | --> | Worker C (ok) |      +-------------------+     +----------------+    +----------+
++----------+     +---------------+
+```
+
+## Three Subtle Failure Modes You Must Handle in Go
+
+### 1. The Map-to-Reduce Shuffle Barrier
+Every Reduce worker `r` pulls partition `r` from **all `M` Map outputs** (`mr-0-r` ... `mr-(M-1)-r`). If the Coordinator hands out Reduce task `0` while Map task `3` is still running, Reduce `0` will silently compute partial, corrupted aggregates. Your Coordinator must return `TaskWait` until every Map slot reaches `StatusCompleted`.
+
+### 2. Stragglers & Backup Execution
+Near the end of a phase, one machine with a degraded NIC or noisy CPU neighbor ("a straggler") can inflate tail latency by 10x. The Coordinator tracks `StartTime` per leased task; once `time.Since(StartTime) > TaskTimeout` (typically 10s in MIT Lab 1), the Coordinator marks the task eligible for re-dispatch **even if the first worker has not officially crashed**.
+
+### 3. Late Straggler Double-Counting
+When Worker B stalls for 200ms and Worker C finishes the re-issued task first, Worker B may wake up and call `ReportTask` a second time. Your Coordinator **must treat `StatusCompleted` as terminal and idempotent**, ignoring late duplicate reports.
+
+<InvariantCallout title="MIT Lab 1 Golden Rule">
+Never hold a Coordinator mutex while performing blocking I/O, and never trust a Worker's view of whether its lease is still valid—only the Coordinator's mutex-protected task table decides ownership.
+</InvariantCallout>

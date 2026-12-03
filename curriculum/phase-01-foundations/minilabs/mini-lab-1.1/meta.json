@@ -1,0 +1,37 @@
+{
+  "id": "mini-lab-1.1",
+  "phaseId": "phase-01-foundations",
+  "lessonId": "01-mapreduce-dataflow",
+  "title": "Mini-Lab 1.1: Thread-Safe MapReduce Coordinator & Straggler Recovery",
+  "difficulty": "Foundational",
+  "estimatedMinutes": 35,
+  "description": "Implement a concurrent MapReduce Coordinator over simnet that dispatches Map tasks in parallel, enforces the Map-before-Reduce phase barrier, and recovers from crashed or slow straggler workers via task lease timeouts.",
+  "editableFiles": ["mapreduce.go"],
+  "readOnlyFiles": ["mapreduce_test.go"],
+  "tasks": [
+    {
+      "id": "task-1",
+      "testName": "TestParallelMapDispatch",
+      "title": "Dispatch Map tasks concurrently without data races",
+      "hint": "Guard shared task state with c.mu.Lock() and transition idle Map tasks to InProgress with StartTime = time.Now()."
+    },
+    {
+      "id": "task-2",
+      "testName": "TestReducePhaseBarrier",
+      "title": "Hold Reduce tasks until every Map task completes",
+      "hint": "Return TaskWait while any Map task is still Idle or InProgress; only dispatch TaskReduce once all NMap tasks are Completed."
+    },
+    {
+      "id": "task-3",
+      "testName": "TestWorkerTimeoutAndCrashRecovery",
+      "title": "Reassign straggler/crashed worker tasks & ignore stale completions",
+      "hint": "Re-issue InProgress tasks whose time.Since(StartTime) > c.taskTimeout, bump Attempt, and make ReportTask idempotent when already Completed."
+    },
+    {
+      "id": "task-4",
+      "testName": "TestConcurrentRaceAndPacketLoss",
+      "title": "Finish MapReduce cleanly under packet loss and -race",
+      "hint": "Ensure workers retry dropped RPCs and the coordinator returns TaskExit once all Reduce tasks are Completed."
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "invariants": [
+    "Control/Data Plane Split: Router tracks compact 64-bit rolling block hashes + queue depths in memory; actual token generation streams directly or via zero-copy proxy.",
+    "Optimistic Prefix Insertion + Async Gossip Reconciliation: Router immediately records dispatched prefixes locally to prevent burst herds, then reconciles against periodic worker eviction heartbeats.",
+    "Graceful Failover: Worker crash triggers sub-second circuit-breaking and automatic retry on the runner-up replica (stateless Prefill recompute)."
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "Direct Match: K8s Gateway Inference Extension",
+      "systems": "sigs.k8s.io/gateway-api-inference-extension (Go)",
+      "coreMapping": "Your Go router implements the exact Endpoint Picker (EPP) scheduling algorithm used by Envoy + Kubernetes for production AI serving!",
+      "keyTakeaways": [
+        "Deployable directly as an Envoy ext_proc gRPC filter in Kubernetes."
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Direct Match: SGLang Router & vLLM Router",
+      "systems": "SGLang \u2022 vLLM Production Stack",
+      "coreMapping": "Validates approximate vs. exact KV-event subscription trade-offs on P99 TTFT.",
+      "keyTakeaways": [
+        "Include P50/P99 TTFT & Prefix Hit Ratio Grafana/JSON benchmarks in your portfolio!"
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "Extension: L2 Shared Cache Directory",
+      "systems": "Mooncake Master \u2022 LMCache",
+      "coreMapping": "Extend your Radix tree to track evicted blocks living in host DRAM pools for cross-node pulls.",
+      "keyTakeaways": [
+        "Turns single-node prefix affinity into cluster-wide disaggregated KV sharing."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "In Capstone Blueprint 1, why should the router optimistically insert a prompt's prefix blocks into the chosen worker's Radix node IMMEDIATELY upon dispatch (before the worker's next 100ms heartbeat)?",
+      "options": [
+        "To permanently pin GPU memory forever.",
+        "So 20 concurrent requests arriving within the same 5ms window coalesce onto that warm replica (up to its queue cap) instead of scattering cold prefills across all workers!",
+        "To bypass HTTP headers.",
+        "Because workers never send heartbeats."
+      ],
+      "answerIndex": 1,
+      "explanation": "Optimistic local insertion bridges the heartbeat lag window, coalescing bursty identical prefixes until real worker eviction heartbeats reconcile the tree."
+    }
+  ]
+}

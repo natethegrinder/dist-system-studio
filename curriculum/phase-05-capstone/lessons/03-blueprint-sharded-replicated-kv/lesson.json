@@ -1,0 +1,50 @@
+{
+  "invariants": [
+    "Two-Tier Consensus: A Raft-replicated ShardController manages Config versions while M independent Raft Replica Groups store partitioned keys.",
+    "Raft-Committed Shard Handoff: Both PullShard installation AND ShardGC deletion must commit through each group's Raft log so leader failovers mid-migration never lose or resurrect shards!",
+    "End-to-End Linearizability (Porcupine): Concurrent Get/Put/Append + Join/Leave + random node crashes + packet drops produce a strictly linearizable history!"
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "StatefulSet Operators (TiDB / CockroachDB on K8s)",
+      "systems": "TiKV Operator \u2022 PersistentVolumeClaims",
+      "coreMapping": "Maps Multi-Raft node identities onto stable K8s StatefulSet ordinals (tikv-0, tikv-1) + local NVMe PVCs.",
+      "keyTakeaways": [
+        "Explains why StatefulSets preserve pod network identity & disk across restarts!"
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Distributed Vector & Metadata Stores for RAG",
+      "systems": "Milvus \u2022 Qdrant (Raft + Shards)",
+      "coreMapping": "Production vector DBs (Qdrant/Milvus) use Raft metadata controllers + live shard migration to scale billion-vector RAG indexes.",
+      "keyTakeaways": [
+        "Directly powers the retrieval storage tier behind enterprise LLM pipelines."
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "Direct Match: TiKV & CockroachDB Core",
+      "systems": "CockroachDB (Go) \u2022 TiKV (Rust)",
+      "coreMapping": "Your Go codebase mirrors CockroachDB's pkg/kv/kvserver Multi-Raft range architecture.",
+      "keyTakeaways": [
+        "Gold-standard systems engineering portfolio project."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "In Multi-Raft Sharded KV, if GID 101 moves Shard A to GID 102 while GID 102 simultaneously moves Shard B to GID 101 in Config #3, how do you avoid mutual deadlock?",
+      "options": [
+        "Forbid bidirectional shard moves.",
+        "Serve PullShard immediately from the already-Frozen in-memory snapshot at Config #2 without blocking on new Raft proposals inside the PullShard RPC handler!",
+        "Hold mu.Lock() across PullShard client calls.",
+        "Reset Config #3 back to #0."
+      ],
+      "answerIndex": 1,
+      "explanation": "Serving PullShard from immutable Frozen snapshots without holding locks across outbound RPCs allows bidirectional pulls to complete concurrently."
+    }
+  ]
+}

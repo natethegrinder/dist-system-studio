@@ -1,0 +1,25 @@
+{
+  "id": "mini-lab-3.1",
+  "phaseId": "phase-03-sharding-tx",
+  "lessonId": "01-sharded-kv-reconfiguration",
+  "title": "Mini-Lab 3.1: Deterministic Shard Rebalancer & Versioned Config Controller",
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 35,
+  "description": "Implement a deterministic Shard Controller (MIT Lab 5A foundation) that manages monotonically versioned Join/Leave/Move configurations while balancing NShards evenly with minimal shard movement.",
+  "editableFiles": ["shardctrler.go"],
+  "readOnlyFiles": ["shardctrler_test.go"],
+  "tasks": [
+    {
+      "id": "task-1",
+      "testName": "TestShardJoinAndEvenBalance",
+      "title": "Balance NShards evenly across deterministic sorted GIDs on Join",
+      "hint": "Sort GIDs strictly in ascending order before rebalancing so every replica computes identical shard assignments!"
+    },
+    {
+      "id": "task-2",
+      "testName": "TestShardMinimalMovementOnLeave",
+      "title": "Reassign vacated shards on Leave while minimizing movement across surviving groups",
+      "hint": "Move shards from overloaded groups (or GID 0) to underloaded surviving groups one by one."
+    }
+  ]
+}

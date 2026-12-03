@@ -1,0 +1,50 @@
+{
+  "invariants": [
+    "Phase 4 Synthesis #1: Enforce strict linearizability on safety/ownership metadata; exploit eventual consistency on high-throughput routing hints.",
+    "Phase 4 Synthesis #2: Mutable look-aside caches need Leases to prevent stale sets and thundering herds; content-addressed hashing turns mutable cache coherence into immutable storage!",
+    "Phase 4 Synthesis #3: Distributed LLM serving is fundamentally a memory-hierarchy and cache-routing distributed systems problem."
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "Phase 4 -> K8s Gateway Inference Extension",
+      "systems": "Gateway API EPP \u2022 KEDA Autoscaler",
+      "coreMapping": "Routes and scales GPU pods using live KV-cache occupancy and waiting queue metrics.",
+      "keyTakeaways": [
+        "Ready for Phase 5 Capstone Blueprints!"
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Phase 4 -> End-to-End LLM Serving Stack",
+      "systems": "SGLang \u2022 vLLM \u2022 Mooncake",
+      "coreMapping": "RadixAttention + Eventually Consistent Prefix Router + Tiered RDMA KV Pool.",
+      "keyTakeaways": [
+        "Directly powers Capstone Blueprint #1!"
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "Phase 4 -> Consistency Engineering",
+      "systems": "S3 \u2022 Memcached \u2022 COPS",
+      "coreMapping": "Deliberate placement along the Linearizable <-> Causal <-> Eventual spectrum.",
+      "keyTakeaways": [
+        "Never pay consensus latency where eventual hints suffice; never use eventual state where split-brain corrupts data."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "In SGLang's RadixAttention tree, why must eviction always start from unreferenced LEAF nodes before evicting internal parent nodes?",
+      "options": [
+        "Leaf nodes are stored in CPU RAM while roots are on disk.",
+        "Internal parent nodes represent shared prefixes (like system prompts) reused by multiple downstream branches, AND attention requires contiguous prefix [0..k]!",
+        "Go garbage collection only frees leaf pointers.",
+        "Leaf nodes have larger token IDs."
+      ],
+      "answerIndex": 1,
+      "explanation": "Evicting a middle/root prefix invalidates usability of suffix KV blocks and destroys shared-prefix reuse across branches."
+    }
+  ]
+}

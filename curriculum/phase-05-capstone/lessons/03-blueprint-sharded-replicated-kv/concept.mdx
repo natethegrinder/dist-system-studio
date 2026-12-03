@@ -1,0 +1,32 @@
+# Capstone Blueprint 3: Multi-Raft Sharded KV Store with Zero-Downtime Migration
+
+> **Synthesizes:** Full MIT 6.5840 Lab Sequence (Lab 2 Dedup + Lab 3 Raft + Lab 4 KVRaft + Lab 5A/5B Sharded KV) — the architectural core of **CockroachDB**, **TiKV**, and **Cloud Spanner**.
+
+## System Architecture
+
+```text
+         +------------------------------------------------------------------+
+         |                 Smart Retrying Clerk (Porcupine Traced)          |
+         +---------------+----------------------------------+---------------+
+          1. Query Cfg   |                                  |  2. PutAppend / Get (Key -> Shard)
+                         v                                  v
+         +-------------------------------+    +-----------------------------+
+         |  ShardController (3x Raft)    |    | Replica Group GID 101 (3x)  | <---+
+         |  Configs: #0 -> #1 -> #2 ...  |    | Shards [0..4] + Dedup Map   |     | PullShard &
+         +-------------------------------+    +-----------------------------+     | GCShard RPCs
+                                              | Replica Group GID 102 (3x)  | <---+
+                                              | Shards [5..9] + Dedup Map   |
+                                              +-----------------------------+
+```
+
+## Core Implementation Milestones
+
+1. **Milestone A — Multi-Raft Group Engine**:
+   - Run `ShardController` + 3 `ShardKV` replica groups inside one `simnet` or gRPC process mesh, complete with Raft persistence and log snapshotting (`InstallSnapshot`).
+2. **Milestone B — Non-Blocking Per-Shard Reconfiguration Daemon**:
+   - Background poller advances `configNum` one version at a time; unaffected shards continue serving reads/writes at zero downtime while migrating shards move through `Frozen -> Pulling -> Serving -> GC`.
+3. **Milestone C — Linearizability Checker Verification**:
+   - Record `(InvokeTime, ReturnTime, Op, Input, Output)` across 8 concurrent clients during continuous `Join`/`Leave` churn + Raft leader kills + `20%` packet drops, and verify 100% single-key linearizability!
+
+## Deadlock Traps to Avoid
+- **Never block `PullShard` RPC handlers waiting on Raft commits** if both groups are mutually pulling shards from each other in the same config step (`GID 101 <-> GID 102`)! Serve `PullShard` directly from the immutable `Frozen` snapshot stored in memory under lock.

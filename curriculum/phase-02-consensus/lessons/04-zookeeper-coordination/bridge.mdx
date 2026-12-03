@@ -1,0 +1,11 @@
+# Production Bridge: K8s Informer Watches & Ray/SGLang Service Discovery
+
+## 1. Kubernetes `Watch` Streams & `client-go` SharedInformers
+Every Kubernetes controller uses the exact **ZooKeeper Watch + `zxid` bookmark pattern** over HTTP/2 chunked streams:
+- Startup: `LIST /api/v1/pods` returns snapshot + `resourceVersion: "5020"` (= `zxid`).
+- Steady state: `WATCH /api/v1/pods?resourceVersion=5020` streams incremental `ADDED / MODIFIED / DELETED` events into an in-memory `Reflector -> DeltaFIFO -> Indexer` cache so controllers read Pod state in **nanoseconds** without hitting `etcd`!
+
+## 2. LLM Serving Routers: Ephemeral Worker Registration + Local Read Scaling
+In **SGLang Router** and **vLLM Disaggregated Serving** on Kubernetes:
+- GPU Prefill/Decode pods register via Kubernetes `EndpointSlice` watches (or ZooKeeper/etcd ephemeral leases).
+- Thousands of API gateway threads read the cached worker list from local memory (`ZooKeeper local read` model!) rather than querying `etcd` on every incoming chat completion request!

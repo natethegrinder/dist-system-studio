@@ -1,0 +1,14 @@
+# Production Bridge: Idempotency Keys, K8s `resourceVersion` & ZeroMQ Loops
+
+## 1. Kubernetes API Server: Optimistic Concurrency (`resourceVersion`)
+Instead of stateful per-client session tables for millions of `kubectl` clients, `kube-apiserver` exposes **Compare-And-Swap idempotency** via `metadata.resourceVersion` (backed by `etcd`'s MVCC `mod_revision`):
+- A controller reads Pod spec at `resourceVersion: "8412"`, mutates it, and sends `PUT`.
+- If a network retry sends that `PUT` twice, the first succeeds (`resourceVersion` becomes `"8413"`) and the duplicate immediately fails with **`HTTP 409 Conflict`**, preventing lost updates or duplicate side effects.
+
+## 2. vLLM V1 & SGLang: Bypassing RPC Serialization Overhead on the Critical Path
+In LLM token generation, inter-token latency (ITL) budgets are **5–15 milliseconds**. Standard HTTP/gRPC JSON serialization between the API server, tokenizer, scheduler, and GPU worker adds **1–3ms of pure CPU overhead per step**:
+- **SGLang's Zero-Overhead Scheduler** and **vLLM V1's Multiprocess Engine** separate the async HTTP frontend, CPU scheduler, and GPU model runner into isolated OS processes connected via **ZeroMQ IPC sockets + shared-memory tensor buffers**.
+- CPU scheduling for step `t+1` overlaps asynchronously with GPU kernel execution for step `t`, keeping GPU Streaming Multiprocessors (SMs) 99%+ saturated.
+
+## 3. Cloud Storage & Payment APIs (`Idempotency-Key`)
+AWS S3 (`If-None-Match` / conditional writes), Stripe (`Idempotency-Key` header), and Kafka's **Idempotent Producer (`ProducerID` + `SequenceNumber` per partition)** implement the exact `(ClientID, SeqNum)` table you build in **Mini-Lab 1.2**.

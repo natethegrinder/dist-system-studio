@@ -1,0 +1,34 @@
+# Capstone Blueprint 2: Raft-Backed Fault-Tolerant Distributed Job Scheduler
+
+> **Synthesizes:** Phase 1 (MapReduce Task Leases & Idempotency) + Phase 2 (Raft Election, Replication & Snapshotting) + Phase 3 (Gang Resource Reservation).
+
+## System Architecture
+
+Upgrade Phase 1's single-point-of-failure Coordinator into a **3- or 5-node Fault-Tolerant Scheduler Cluster** modeled after **Kubernetes (`etcd` + `kube-scheduler`)** and **Ray GCS**:
+
+```text
+  Job Submit CLI ---> [ Leader Scheduler ] <--- Raft AppendEntries ---> [ Follower 1 ] [ Follower 2 ]
+  (ClientID, SeqNum)   - Job/Task FSM                                   (Hot Standby State Machines)
+                       - Fencing Epoch Gen
+                       - Log Snapshotter
+                              |
+             Assign(Task#4, FencingEpoch=19)
+                              v
+                 +-------------------------+          WriteIfEpoch>=19
+                 | Worker Pool (N Nodes)   | -------------------------------> [ Fencing Result Store ]
+                 +-------------------------+
+```
+
+## Core Implementation Milestones
+
+1. **Milestone A — Replicated Scheduler State Machine**:
+   - Layer a deterministic `SchedulerFSM` (`SubmitJob`, `ClaimTask`, `RenewLease`, `CompleteTask`, `ExpireLeases`) atop your **Mini-Lab 2.2 Raft** engine with `(ClientID, SeqNum)` deduplication from **Mini-Lab 1.2**.
+2. **Milestone B — Monotonic Fencing Tokens**:
+   - Solve the classic **GC-Pause Zombie Worker bug**: When Worker A stalls for 5s and the Raft Scheduler re-assigns Task `#4` to Worker B with `Epoch = 20`, any late write from Worker A (`Epoch = 19`) is fenced and rejected by the Result Store!
+3. **Milestone C — Raft Snapshot Compaction**:
+   - Snapshot completed job histories every `1,000` Raft log entries so rebooted scheduler replicas catch up in `<50ms`.
+
+## Acceptance & Chaos Verification Checklist
+- [ ] **Leader Kill Mid-DAG**: Killing the active Scheduler Leader 5 times during a 100-task DAG completes 100% of tasks accurately with zero duplicate commits.
+- [ ] **Zombie Worker Fencing**: Injecting a 500ms pause into a leased worker proves stale-epoch outputs are rejected cleanly.
+- [ ] **Partition Majority Survival**: Minority-partitioned scheduler leader cannot assign tasks; majority partition elects a new leader and finishes the job.

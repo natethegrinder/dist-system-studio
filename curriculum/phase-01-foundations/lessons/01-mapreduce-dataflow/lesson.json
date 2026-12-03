@@ -1,0 +1,65 @@
+{
+  "invariants": [
+    "Determinism Invariant: Pure Map and Reduce functions allow crashed or straggler tasks to be re-executed on any worker with identical output.",
+    "Phase Barrier Invariant: No Reduce task may begin reading intermediate partitions until 100% of Map tasks have atomically committed their outputs.",
+    "Atomic Output Commit: Workers write to temporary files and atomically rename upon Coordinator acknowledgment so dual straggler executions never corrupt files."
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "Indexed Batch Jobs & Pod Lease Recovery",
+      "systems": "Kubernetes Job Controller \u2022 Kueue \u2022 Volcano",
+      "coreMapping": "K8s Indexed Jobs assign shard index [0..N-1] via JOB_COMPLETION_INDEX and re-schedule failed/evicted pods idempotently until completion bitmap reaches N.",
+      "keyTakeaways": [
+        "Pod backoffLimit & activeDeadlineSeconds mirror Coordinator task leases.",
+        "Workers must write outputs idempotently (object store key per index) to survive pod eviction."
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Tensor & Expert Parallelism Collectives",
+      "systems": "vLLM \u2022 SGLang \u2022 NCCL / DeepEP",
+      "coreMapping": "MapReduce's local compute + shuffle-reduce maps onto sharded GPU GEMMs + NVLink/RDMA AllReduce (TP) and token-routed AllToAll (MoE EP).",
+      "keyTakeaways": [
+        "Synchronous GPU collectives have zero tolerance for stragglers\u2014one slow NIC stalls all 64 GPUs.",
+        "vLLM V1 & SGLang decouple CPU tokenization/scheduling into ZeroMQ processes so Python GC pauses never become stragglers."
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "Lineage Recovery & External Shuffle Services",
+      "systems": "Apache Spark \u2022 AWS EMR / S3 Express",
+      "coreMapping": "Spark replaces replicated intermediate memory with deterministic RDD lineage re-execution and externalized shuffle spill.",
+      "keyTakeaways": [
+        "Narrow dependencies pipeline in RAM; wide dependencies (shuffle) materialize stage boundaries.",
+        "S3 multipart upload commit acts as the modern atomic rename barrier."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Why must a MapReduce Coordinator wait for ALL Map tasks to complete before assigning the first Reduce task?",
+      "options": [
+        "Because Reduce workers share memory pointers with Map workers.",
+        "Because each Reduce task aggregates key hashes potentially produced by every single Map split.",
+        "Because Go's RPC package only supports one active service type at a time.",
+        "To minimize CPU usage on the Coordinator."
+      ],
+      "answerIndex": 1,
+      "explanation": "Intermediate keys are hash-partitioned across all Map inputs (`hash(key) % R`), so Reduce bucket `r` cannot know it has seen every occurrence of `key` until all `M` Map tasks finish."
+    },
+    {
+      "id": "q2",
+      "question": "A straggler Worker A finishes Map #2 50ms AFTER Worker B already completed the re-issued Map #2. How should the Coordinator handle Worker A's ReportTask?",
+      "options": [
+        "Append Worker A's counts onto the intermediate bucket so work isn't wasted.",
+        "Panic and restart the entire Map phase.",
+        "Ignore Worker A's late report idempotently since Map #2 is already StatusCompleted.",
+        "Re-run all Reduce tasks from scratch."
+      ],
+      "answerIndex": 2,
+      "explanation": "Once deterministic Map #2 reaches StatusCompleted, accepting a second report would double-count every key in Split #2."
+    }
+  ]
+}

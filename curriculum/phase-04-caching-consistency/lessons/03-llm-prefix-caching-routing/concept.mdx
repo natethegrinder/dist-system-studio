@@ -1,0 +1,23 @@
+# LLM KV-Cache Coherence: RadixAttention, PagedAttention & Tiered Offloading
+
+> **Paper Anchors:** Kwon et al., *Efficient Memory Management for Large Language Model Serving with PagedAttention* (SOSP 2023 — **vLLM**); Zheng et al., *SGLang: Efficient Execution of Structured Language Model Programs* (NeurIPS 2024 — **RadixAttention**).
+
+## 1. Intra-Node Foundation: PagedAttention & RadixAttention
+Early LLM engines pre-allocated contiguous GPU HBM tensors of `max_seq_len` (`32k`), wasting **60–80%** of GPU memory to internal/external fragmentation!
+- **vLLM PagedAttention**: Applies OS virtual-memory paging to attention! Splits KV caches into fixed **16-token physical blocks**, mapped via a logical Block Table—cutting waste to `<4%` and enabling **Automatic Prefix Caching (APC)** via rolling block hashes (`hash(prev_block_hash, tokens[i..i+16])`).
+- **SGLang RadixAttention**: Retains completed requests' KV blocks inside an **LRU-evicted Radix Tree** on GPU HBM! Multi-turn chats, few-shot prompts, tree-of-thought branches, and shared RAG documents hit the Radix Tree in $O(\text{prefix\_len})$ and skip redundant Prefill compute!
+
+```text
+                       [Root: System Prompt (1,024 tokens) - refCount=2]
+                              /                                 \
+        [Branch A: RAG Doc #1 (4,096 tok)]         [Branch B: Tool Schema (512 tok)]
+             /                    \                               |
+   [User Q1 (active)]    [User Q2 (evictable LRU)]       [Agent Turn 3 (active)]
+```
+
+## 2. Cluster-Wide Distributed Challenge: Cache-Aware Request Routing
+With 16 GPU replicas, naive Round-Robin cuts your RadixAttention hit rate to **`1/16` (`6.25%`)** and duplicates the same system prompt 16 times across HBM!
+**SGLang Router** & **vLLM Disaggregated Routers** maintain an eventually consistent distributed Radix/Block-Hash view and score replicas via:
+$$\text{Score}(w) = w_{\text{hit}} \cdot \text{MatchedBlocks}(r, w) - w_{\text{load}} \cdot \text{QueueDepth}(w)$$
+- High prefix overlap pulls requests toward warm replicas (`TTFT` drops 5x–10x!).
+- Rising `QueueDepth` automatically spills excess traffic onto idle replicas to prevent head-of-line stalling (**implemented directly in Mini-Lab 4.2**!).

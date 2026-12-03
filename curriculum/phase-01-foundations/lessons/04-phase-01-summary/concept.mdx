@@ -1,0 +1,25 @@
+# Phase 1 Summary: Foundations Synthesis & Readiness Check
+
+Congratulations on completing **Phase 1: Foundations**! Before entering **Phase 2 (Raft Consensus)**, review the unifying mental model connecting every paper and mini-lab you just tackled.
+
+## Architecture Decision Matrix — Phase 1
+
+| Mechanism | Failure Solved | Cost / Limitation | Production Descendant |
+| :--- | :--- | :--- | :--- |
+| **Task Lease + Re-execution** (*Mini-Lab 1.1*) | Worker crash & straggler tail latency | Requires pure/deterministic tasks & idempotent output commit | Apache Spark RDD Lineage, K8s Indexed Jobs |
+| **`(ClientID, SeqNum)` Table** (*Mini-Lab 1.2*) | Dropped RPC replies causing double-mutation | Server state grows `O(clients)`; lost if single server crashes | Kafka Idempotent Producer, Stripe Idempotency Keys |
+| **Primary Lease + Data Pipeline** (*GFS*) | Saturating NICs while ordering concurrent appends | Single Master SPOF; relaxed consistency on partial secondary failure | Azure Storage Extent Layer, Mooncake RDMA KV Transfer |
+
+## Why Phase 1 Alone Cannot Build a Fault-Tolerant Control Plane
+
+Notice the glaring vulnerability in all three Phase 1 systems:
+1. If the **MapReduce Coordinator** crashes, the entire batch job dies.
+2. If the **Single-Node KV Server** crashes, your deduplication table and state vanish.
+3. If the **GFS Master** crashes or experiences a network partition, trying to fail over naively to a "backup Master" causes **Split-Brain**: two primaries granting conflicting leases simultaneously!
+
+> **Bridge to Phase 2:** Solving split-brain without an external oracle requires **Majority Quorums** and **State Machine Replication (Raft)**—where any `f` crashes out of `2f + 1` servers are masked seamlessly.
+
+## Phase 1 Self-Check Before Moving On
+- [x] Can you explain why `go test -race` catches shared slice mutations across goroutines?
+- [x] Did you pass all 4 tasks in **Mini-Lab 1.1** and **Mini-Lab 1.2** under packet loss?
+- [x] Can you sketch why vLLM/SGLang and GFS both separate control metadata from bulk tensor/chunk transfers?

@@ -1,0 +1,9 @@
+# Production Bridge: Singleflight Coalescing, Redis & Tiered LLM KV Caches
+
+## 1. Go `golang.org/x/sync/singleflight` & CDN Request Collapsing
+Inside Go microservices, Kubernetes API caches, and Cloudflare/Fastly CDNs, **`singleflight.Group`** implements in-process thundering-herd coalescing; across processes, Memcached/Redis **Lease Tokens** (`SET key val NX PX` / CAS versions) enforce cluster-wide stale-set safety.
+
+## 2. LLM Tiered KV Caching (L1 GPU HBM $\leftrightarrow$ L2 Host DRAM $\leftrightarrow$ L3 LMCache/Mooncake)
+When vLLM or SGLang offloads evicted KV blocks to shared L2/L3 distributed KV pools:
+- **Content-Addressed Hashing (`SHA256(model_id + prefix_tokens + lora_id)`)** makes KV blocks **immutable**! Because `prefix_tokens -> KV_tensor` never mutates (unless model weights or quantization change, which alters `model_id`), LLM KV caches sidestep the mutable `Stale Set` bug by turning mutable keys into immutable content hashes!
+- Meanwhile, **In-Flight Prefill Deduplication (Lease Coalescing)** prevents 50 concurrent RAG requests sharing the same 32k document from simultaneously computing 50 duplicate GPU prefills!

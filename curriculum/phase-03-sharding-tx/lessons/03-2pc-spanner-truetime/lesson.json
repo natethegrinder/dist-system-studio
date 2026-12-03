@@ -1,0 +1,50 @@
+{
+  "invariants": [
+    "Atomic Distributed Commit (2PC): Across multiple shards, a transaction commits ONLY if EVERY participant votes YES in Phase 1; a single NO aborts everywhere.",
+    "2PC + Paxos/Raft eliminates Coordinator SPOF: Replicating BOTH participants AND the Transaction Coordinator over Raft/Paxos ensures 2PC never blocks permanently on a single machine crash!",
+    "Spanner TrueTime Commit-Wait: Waiting out clock uncertainty 2*epsilon (~7ms via GPS + atomic clocks) guarantees external consistency (real-time strict serializability) without cross-continent read locks!"
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "Why K8s Uses Eventual Controllers Instead of 2PC",
+      "systems": "Kubernetes Controllers \u2022 Saga Pattern",
+      "coreMapping": "Rather than locking Deployment + ReplicaSet + Pod in a 2PC transaction, K8s uses idempotent level-triggered Sagas.",
+      "keyTakeaways": [
+        "Eliminates distributed deadlocks and keeps kube-apiserver availability high."
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Gang Scheduling (All-or-Nothing GPU Allocation)",
+      "systems": "Kueue \u2022 Volcano \u2022 Ray PlacementGroups",
+      "coreMapping": "Multi-node Tensor/Pipeline Parallelism needs 16 GPUs atomically (Prepare reserve -> Commit bind), preventing deadlock when 2 jobs each hold 8 GPUs!",
+      "keyTakeaways": [
+        "Control-plane gang scheduling is one of the few places 2PC/Prepare-Commit semantics are essential in AI infra!"
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "Spanner, Aurora Limitless & CockroachDB",
+      "systems": "Google Cloud Spanner \u2022 CockroachDB \u2022 YugabyteDB",
+      "coreMapping": "Layers 2PC + MVCC timestamps atop Multi-Paxos/Multi-Raft shards for horizontal SQL.",
+      "keyTakeaways": [
+        "TrueTime trades ~7ms write commit-wait for zero-lock global snapshot reads."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "How does Google Spanner prevent Two-Phase Commit from blocking indefinitely when a Transaction Coordinator machine crashes?",
+      "options": [
+        "Participants automatically abort after 5ms.",
+        "Both the Transaction Coordinator and every participant shard are Paxos consensus groups, so a new Coordinator leader recovers the commit decision immediately!",
+        "Spanner disables locks on writes.",
+        "Clients store the transaction log in browser cookies."
+      ],
+      "answerIndex": 1,
+      "explanation": "Replicating the 2PC state machine over Paxos/Raft eliminates the single-machine Coordinator failure stall."
+    }
+  ]
+}

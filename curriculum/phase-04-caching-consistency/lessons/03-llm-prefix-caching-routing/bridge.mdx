@@ -1,0 +1,7 @@
+# Production Bridge: Operating SGLang, vLLM & K8s Fast Cold-Start Clusters
+
+## 1. Multi-Tier KV Eviction Hierarchy (`HBM -> Host DRAM -> NVMe / Mooncake`)
+When GPU HBM fills up during traffic bursts:
+1. **Pinning (`ref_count > 0`)**: Blocks actively referenced by running decode batches are **pinned**—never evicted mid-step!
+2. **Async Zero-Copy Spill**: Unreferenced leaf blocks in the Radix Tree are DMA-copied over PCIe Gen5 (`64 GB/s`) to **L2 Host DRAM** or over RDMA (`50 GB/s`) to **Mooncake / LMCache** before freeing HBM.
+3. **Cold-Start Container & Weight Streaming (MIT Lec 17 Parallel)**: Just as AWS Lambda (*Brookeke et al., USENIX ATC 2023*) lazy-loads container chunks on demand with convergent caching, Kubernetes GPU autoscalers stream `safetensors` shards directly from local NVMe/RDMA caches into GPU HBM to cut 70B pod startup from 4 minutes to **<8 seconds**!

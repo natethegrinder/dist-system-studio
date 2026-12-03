@@ -1,0 +1,15 @@
+# Production Bridge: Kubernetes `etcd`, Controller Leases & Inference Control Planes
+
+## 1. Kubernetes `etcd` Raft Quorum Sizing
+Every Kubernetes cluster stores its entire state (Pods, Services, Secrets, GPU CRDs) inside **`etcd`**, which is a production Go implementation of **Raft**:
+- Why run **3 or 5 `etcd` control-plane nodes**, never 2 or 4?
+  - $N=3$ tolerates $1$ failure (quorum $2$).
+  - $N=4$ *still* tolerates only $1$ failure (quorum $3$!), while making every write wait for an extra node!
+  - $N=5$ tolerates $2$ failures (quorum $3$)—the sweet spot for multi-AZ cloud Kubernetes clusters.
+- **`PreVote` Extension in `etcd`**: In production `etcd`, a partitioned minority node incrementing its `term` to `9999` would disrupt the healthy leader upon healing! `etcd` adds a read-only `PreVote` phase: a node only increments `currentTerm` if a quorum confirms its log is up-to-date and they haven't heard from a live leader recently.
+
+## 2. Kubernetes Controller Leader Election (`coordination.k8s.io/v1 Lease`)
+`kube-scheduler` and `kube-controller-manager` run 3 replicas for HA, yet only **one** active scheduler must bind pods at a time. Rather than implementing Raft from scratch inside every operator, controllers acquire a **`Lease` object stored inside `etcd`**, renewing `spec.renewTime` every 2s via `resourceVersion` CAS—inheriting Raft's split-brain safety for free!
+
+## 3. Why vLLM & SGLang Keep Raft OFF the Token Hot Path
+Raft requires a network RTT + `fsync` quorum before committing (`~2–10ms` intra-AZ). Running Raft per token would cut LLM throughput in half! Instead, **Ray GCS**, **KServe**, and **NVIDIA Dynamo** use `etcd`/Raft strictly on the **control plane** (worker registration, model routing epoch, health leases) while token streaming stays pure P2P.

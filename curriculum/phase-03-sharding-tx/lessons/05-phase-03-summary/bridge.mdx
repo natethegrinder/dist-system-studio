@@ -1,0 +1,6 @@
+# Phase 3 Production Bridge Synthesis
+
+Notice the profound symmetry you uncovered in Phase 3:
+- **MIT Lab 5B (`PullShard`)** moves mutable KV shards + dedup tables over RPCs between Raft groups.
+- **vLLM / SGLang P/D Disaggregation** moves immutable token-hashed KV blocks over one-sided **FaRM-style GPUDirect RDMA** between Prefill and Decode pools!
+Next in **Phase 4**, we tackle the #1 bottleneck in both web scale and LLM serving: **Distributed Cache Coherence & Relaxed Consistency**.

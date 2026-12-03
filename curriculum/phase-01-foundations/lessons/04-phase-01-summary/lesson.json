@@ -1,0 +1,50 @@
+{
+  "invariants": [
+    "Phase 1 Synthesis #1: Fault tolerance begins with explicit failure semantics\u2014either make operations deterministic/idempotent (MapReduce) or deduplicate with (ClientID, SeqNum) (KV Server).",
+    "Phase 1 Synthesis #2: Never couple coordination metadata with bulk payload transfers (GFS, S3, Mooncake RDMA).",
+    "Phase 1 Synthesis #3: Single coordinators (MapReduce Coordinator, GFS Master) are simple and fast\u2014but create a single point of failure that only Phase 2 Consensus (Raft) can eliminate!"
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "Phase 1 -> K8s Foundation Recap",
+      "systems": "kube-apiserver \u2022 batch/v1 Job",
+      "coreMapping": "Stateless controllers rely on idempotent desired-state reconciliation and MVCC resourceVersion checks.",
+      "keyTakeaways": [
+        "Ready for Phase 2: diving inside etcd's Raft engine backing kube-apiserver."
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Phase 1 -> LLM Engine Recap",
+      "systems": "vLLM V1 \u2022 SGLang \u2022 NCCL",
+      "coreMapping": "Async ZeroMQ control loops + synchronous GPU AllReduce/AllToAll data planes.",
+      "keyTakeaways": [
+        "Straggler GPUs bound synchronous collective latency; control/data split keeps SMs busy."
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "Phase 1 -> Storage & Compute Recap",
+      "systems": "Spark \u2022 AWS S3 \u2022 Azure Storage",
+      "coreMapping": "Lineage recomputation for compute; separated metadata/extent layers for durable blob storage.",
+      "keyTakeaways": [
+        "Next up: replacing GFS's single Master with fault-tolerant Raft quorums."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Why can't two servers in a Primary/Backup pair safely auto-promote the Backup whenever a heartbeat times out?",
+      "options": [
+        "Because Go timers have microsecond drift.",
+        "Because a network partition between Primary and Backup looks identical to a Primary crash, causing BOTH servers to act as Primary (Split-Brain)!",
+        "Because TCP sockets automatically close on both ends.",
+        "Because backups cannot accept client reads."
+      ],
+      "answerIndex": 1,
+      "explanation": "Over an asynchronous network, crash and partition are indistinguishable to a single peer; breaking symmetry safely requires a majority quorum (2f+1 \u2265 3 nodes)."
+    }
+  ]
+}

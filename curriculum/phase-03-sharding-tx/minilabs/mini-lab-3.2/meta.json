@@ -1,0 +1,25 @@
+{
+  "id": "mini-lab-3.2",
+  "phaseId": "phase-03-sharding-tx",
+  "lessonId": "02-live-shard-migration",
+  "title": "Mini-Lab 3.2: Atomic Live Shard Handoff & ErrWrongGroup Guard",
+  "difficulty": "Advanced",
+  "estimatedMinutes": 40,
+  "description": "Implement zero-split-brain live shard migration across replica groups (mirroring MIT Lab 5B and vLLM/SGLang Prefill->Decode KV state handoff), transferring both KV data and client deduplication state atomically.",
+  "editableFiles": ["migration.go"],
+  "readOnlyFiles": ["migration_test.go"],
+  "tasks": [
+    {
+      "id": "task-1",
+      "testName": "TestRejectWrongGroupDuringMigration",
+      "title": "Fence stale writes on outgoing owner with ErrWrongGroup",
+      "hint": "Once a group advances to ConfigNum N and no longer owns shard S (or while shard S is still Pulling), reject client writes with ErrWrongGroup."
+    },
+    {
+      "id": "task-2",
+      "testName": "TestAtomicShardAndDedupPull",
+      "title": "Pull both shard KV map and client dedup table before serving",
+      "hint": "Deep-copy Data and LastSeq across PullShard RPC so retried client RPCs never double-apply on the destination group!"
+    }
+  ]
+}

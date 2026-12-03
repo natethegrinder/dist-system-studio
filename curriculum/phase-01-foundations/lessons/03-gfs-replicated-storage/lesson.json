@@ -1,0 +1,52 @@
+{
+  "invariants": [
+    "Control vs. Data Plane Separation: Metadata RPCs go to the Master, while 64MB chunk byte streams flow directly between Clients and Chunkservers.",
+    "Lease-Protected Mutation Order: The Master grants a 60-second Primary Lease on a chunk so a single Primary serializes concurrent client record appends across all Secondaries.",
+    "Write-Before-Expose: A write succeeds at the client ONLY after data is pushed to all replicas AND every Secondary acknowledges applying the mutation in Primary-chosen offset order."
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "CSI Volumes & Ephemeral Model Weight Caching",
+      "systems": "Kubernetes CSI \u2022 Fluid \u2022 Dragonfly P2P",
+      "coreMapping": "Separates volume placement scheduling (kube-scheduler/CSI controller) from peer-to-peer chunk streaming across GPU nodes.",
+      "keyTakeaways": [
+        "P2P chunk chaining (like GFS's CS1->CS2->CS3 pipeline) prevents S3 egress bottlenecks when 100 GPU pods pull a 140GB model simultaneously."
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Out-of-Band RDMA KV-Block Transfer",
+      "systems": "SGLang + Mooncake \u2022 vLLM + LMCache / NIXL",
+      "coreMapping": "Router exchanges tiny block descriptors (JSON/ZeroMQ), while bulk KV tensors transfer directly GPU-to-GPU over RDMA.",
+      "keyTakeaways": [
+        "Never proxy multi-megabyte KV cache tensors through an HTTP load balancer.",
+        "Immutable content-hashed KV blocks eliminate GFS's concurrent-overwrite inconsistency!"
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "Append-Only Extents & Erasure Coding",
+      "systems": "Azure Storage \u2022 AWS S3 \u2022 Google Colossus",
+      "coreMapping": "Replaces GFS's single Master with Raft/Paxos metadata shards and upgrades 3x chunk replication to Reed-Solomon erasure coding.",
+      "keyTakeaways": [
+        "Sealing immutable extents on write failure eliminates replica offset divergence (unlike GFS).",
+        "Heartbeats + re-replication automatically heal lost disk chunks within minutes."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Why does GFS separate the pipelined Data Push from the Primary's Write Control RPC?",
+      "options": [
+        "Because TCP does not support messages larger than 64KB.",
+        "So bulk network bandwidth saturates a linear chain of nearby Chunkservers while a single Primary still defines a deterministic serial mutation order.",
+        "So the GFS Master can inspect every byte written.",
+        "To encrypt metadata separately from file names."
+      ],
+      "answerIndex": 1,
+      "explanation": "Decoupling data flow from control flow lets clients pipeline 64MB writes at full NIC line rate while relying on the Primary leaseholder solely to pick a consistent serial order."
+    }
+  ]
+}

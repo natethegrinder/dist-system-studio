@@ -1,0 +1,26 @@
+# Linearizability, Causal Consistency (COPS) & Tunable Quorum Reads
+
+> **Paper Anchors:** Herlihy & Wing, *Linearizability: A Correctness Condition for Concurrent Objects* (TOPLAS 1990); Lloyd et al., *Don't Settle for Eventual: Scalable Causal Consistency (COPS)* (SOSP 2011 — MIT 6.5840 Lectures 8 & 17).
+
+## Spotting a Linearizability Violation on a Space-Time Diagram
+
+Linearizability demands **two** properties simultaneously:
+1. A sequential history matching single-copy state machine semantics.
+2. **Real-Time Ordering**: If Operation A returns *before* Operation B is invoked in wall-clock time, A **must** precede B!
+
+```text
+Time ----------------------------------------------------------------->
+Client 1:   |-- Write(x = 1) --|
+Client 2:                         |-- Read(x) -> 1 --|
+Client 3:                                               |-- Read(x) -> 0 --|  <-- VIOLATION!
+                                                        (Stale follower read after C2 already observed 1!)
+```
+
+## Choosing the Right Consistency Level
+
+| Model | Latency / Geo-Availability | Anomalies Prevented | Where Used |
+| :--- | :--- | :--- | :--- |
+| **Strict Serializable** (*Spanner*) | Multi-shard quorum + Commit-Wait | All anomalies across all keys | Ledgers, auth permissions |
+| **Linearizable** (*Raft / Lab 2 & 4*) | 1 quorum RTT (`~2–5ms`) | Stale reads, split-brain | `etcd`, locks, shard configs |
+| **Causal+** (*COPS*) | Local DC read (`<1ms`), async geo-repl | Prevents "reply visible before question" & "photo visible after ACL revoke"! | Geo-replicated social/collab stores |
+| **Eventual** (*Gossip / Async Router*) | Zero lock / local RAM (`~100ns`) | None (accepts temporary staleness) | DNS, **LLM Prefix-Cache Routers**! |

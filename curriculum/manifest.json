@@ -1,0 +1,312 @@
+{
+  "courseTitle": "MIT 6.5840: Distributed Systems & Modern Infrastructure",
+  "subtitle": "Fault Tolerance, Consensus, Sharding & Distributed AI Serving (Kubernetes, vLLM/SGLang, Spark, S3)",
+  "version": "1.0.0",
+  "estimatedTotalMinutes": 815,
+  "phases": [
+    {
+      "id": "phase-01-foundations",
+      "number": 1,
+      "title": "Foundations: RPCs, Concurrency, MapReduce & GFS",
+      "shortTitle": "Phase 1: Foundations",
+      "description": "Master network failure semantics, Go concurrency discipline, deterministic batch recovery in MapReduce, and control/data plane separation in Google File System.",
+      "estimatedMinutes": 155,
+      "modules": [
+        {
+          "id": "p1-m1-dataflow",
+          "title": "Parallel Dataflow & Fault Recovery",
+          "lessons": [
+            {
+              "id": "01-mapreduce-dataflow",
+              "title": "MapReduce: Coordinator, Stragglers & Deterministic Re-Execution",
+              "durationMinutes": 45,
+              "isSummary": false,
+              "simulatorId": "rpc-dataflow",
+              "simulatorPreset": "mapreduce",
+              "labId": "mini-lab-1.1",
+              "paperRef": "Dean & Ghemawat, OSDI 2004 (MIT 6.5840 Lec 1)"
+            },
+            {
+              "id": "02-rpc-concurrency-idempotency",
+              "title": "Unreliable RPCs, Go Concurrency & At-Most-Once Deduplication",
+              "durationMinutes": 45,
+              "isSummary": false,
+              "simulatorId": "rpc-dataflow",
+              "simulatorPreset": "rpc-dedup",
+              "labId": "mini-lab-1.2",
+              "paperRef": "MIT 6.5840 Lec 2 & Lab 2: RPC and Threads"
+            }
+          ]
+        },
+        {
+          "id": "p1-m2-storage",
+          "title": "Large-Scale Replicated Storage",
+          "lessons": [
+            {
+              "id": "03-gfs-replicated-storage",
+              "title": "Google File System (GFS): Chunk Leases, Mutation Order & Relaxed Consistency",
+              "durationMinutes": 40,
+              "isSummary": false,
+              "simulatorId": "rpc-dataflow",
+              "simulatorPreset": "gfs-lease",
+              "paperRef": "Ghemawat, Gobioff & Leung, SOSP 2003 (MIT 6.5840 Lec 3)"
+            },
+            {
+              "id": "04-phase-01-summary",
+              "title": "Phase 1 Summary: Foundations Synthesis & Readiness Check",
+              "durationMinutes": 25,
+              "isSummary": true,
+              "simulatorId": "rpc-dataflow",
+              "simulatorPreset": "rpc-dedup",
+              "paperRef": "Phase 1 Architecture Review"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-02-consensus",
+      "number": 2,
+      "title": "Consensus & Coordination: Raft & ZooKeeper",
+      "shortTitle": "Phase 2: Consensus",
+      "description": "Build replicated state machines from first principles: Raft leader election, log consistency backtracking, Figure-8 safety, crash persistence, snapshotting, and ZooKeeper coordination.",
+      "estimatedMinutes": 205,
+      "modules": [
+        {
+          "id": "p2-m1-raft-core",
+          "title": "Raft State Machine Replication",
+          "lessons": [
+            {
+              "id": "01-raft-leader-election",
+              "title": "Raft Leader Election: Randomized Timers, Quorums & Election Safety",
+              "durationMinutes": 50,
+              "isSummary": false,
+              "simulatorId": "raft",
+              "simulatorPreset": "election",
+              "labId": "mini-lab-2.1",
+              "paperRef": "Ongaro & Ousterhout, USENIX ATC 2014 §5.1–5.2, §5.4.1 (MIT Lec 6)"
+            },
+            {
+              "id": "02-raft-log-replication",
+              "title": "Raft Log Replication: Consistency Backtracking & Figure-8 Commit Rule",
+              "durationMinutes": 55,
+              "isSummary": false,
+              "simulatorId": "raft",
+              "simulatorPreset": "replication",
+              "labId": "mini-lab-2.2",
+              "paperRef": "Ongaro & Ousterhout, USENIX ATC 2014 §5.3–5.4.2 (MIT Lec 6–7)"
+            },
+            {
+              "id": "03-raft-persistence-snapshots",
+              "title": "Crash Persistence, Fast Conflict Rollback & Log Compaction (InstallSnapshot)",
+              "durationMinutes": 40,
+              "isSummary": false,
+              "simulatorId": "raft",
+              "simulatorPreset": "partition-heal",
+              "paperRef": "Raft §7 & MIT 6.5840 Lab 3C–3D"
+            }
+          ]
+        },
+        {
+          "id": "p2-m2-coordination",
+          "title": "Production Cluster Coordination",
+          "lessons": [
+            {
+              "id": "04-zookeeper-coordination",
+              "title": "Apache ZooKeeper: ZAB Broadcast, Linearizable Writes & Client Watches",
+              "durationMinutes": 35,
+              "isSummary": false,
+              "simulatorId": "raft",
+              "simulatorPreset": "election",
+              "paperRef": "Hunt et al., USENIX ATC 2010 (MIT 6.5840 Lec 9)"
+            },
+            {
+              "id": "05-phase-02-summary",
+              "title": "Phase 2 Summary: Consensus & Control-Plane Synthesis",
+              "durationMinutes": 25,
+              "isSummary": true,
+              "simulatorId": "raft",
+              "simulatorPreset": "replication",
+              "paperRef": "Phase 2 Architecture Review"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-03-sharding-tx",
+      "number": 3,
+      "title": "Sharding, Live Migration & Distributed Transactions",
+      "shortTitle": "Phase 3: Sharding & Tx",
+      "description": "Scale stateful services horizontally via dynamic shard reconfiguration, atomic zero-downtime state migration, Two-Phase Commit, Google Spanner TrueTime, Chain Replication, and RDMA.",
+      "estimatedMinutes": 185,
+      "modules": [
+        {
+          "id": "p3-m1-sharding",
+          "title": "Dynamic Sharding & State Migration",
+          "lessons": [
+            {
+              "id": "01-sharded-kv-reconfiguration",
+              "title": "Sharded Key-Value Stores & Versioned Configuration Controllers",
+              "durationMinutes": 40,
+              "isSummary": false,
+              "simulatorId": "sharding",
+              "simulatorPreset": "ring-rebalance",
+              "labId": "mini-lab-3.1",
+              "paperRef": "MIT 6.5840 Lab 5A: Shard Controller"
+            },
+            {
+              "id": "02-live-shard-migration",
+              "title": "Live Shard Migration: Fencing Split-Brain & Atomic Dedup Transfer",
+              "durationMinutes": 45,
+              "isSummary": false,
+              "simulatorId": "sharding",
+              "simulatorPreset": "live-migration",
+              "labId": "mini-lab-3.2",
+              "paperRef": "MIT 6.5840 Lab 5B & Disaggregated KV Handoff"
+            }
+          ]
+        },
+        {
+          "id": "p3-m2-transactions",
+          "title": "Distributed Transactions & High-Speed Replication",
+          "lessons": [
+            {
+              "id": "03-2pc-spanner-truetime",
+              "title": "Two-Phase Commit (2PC), Multi-Paxos & Google Spanner TrueTime",
+              "durationMinutes": 40,
+              "isSummary": false,
+              "simulatorId": "sharding",
+              "simulatorPreset": "pd-disagg",
+              "paperRef": "Corbett et al., OSDI 2012 — Spanner (MIT Lec 13)"
+            },
+            {
+              "id": "04-chain-replication-farm-rdma",
+              "title": "Chain Replication (CRAQ) & Kernel-Bypass One-Sided RDMA (FaRM)",
+              "durationMinutes": 35,
+              "isSummary": false,
+              "simulatorId": "sharding",
+              "simulatorPreset": "pd-disagg",
+              "paperRef": "van Renesse 2004 & Dragojević et al., NSDI 2015 — FaRM (MIT Lec 10, 14)"
+            },
+            {
+              "id": "05-phase-03-summary",
+              "title": "Phase 3 Summary: Sharding, Transactions & RDMA Disaggregation",
+              "durationMinutes": 25,
+              "isSummary": true,
+              "simulatorId": "sharding",
+              "simulatorPreset": "live-migration",
+              "paperRef": "Phase 3 Architecture Review"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-04-caching-consistency",
+      "number": 4,
+      "title": "Consistency Models, Distributed Caching & LLM Serving",
+      "shortTitle": "Phase 4: Caching & Consistency",
+      "description": "Navigate trade-offs from strict linearizability to eventual consistency, engineer lease-coherent distributed caches, and master RadixAttention/PagedAttention KV-cache routing in vLLM and SGLang.",
+      "estimatedMinutes": 140,
+      "modules": [
+        {
+          "id": "p4-m1-consistency-caching",
+          "title": "Consistency Anomalies & Cache Coherence",
+          "lessons": [
+            {
+              "id": "01-linearizability-vs-eventual",
+              "title": "Linearizability, Causal Consistency (COPS) & Tunable Quorum Reads",
+              "durationMinutes": 35,
+              "isSummary": false,
+              "simulatorId": "caching",
+              "simulatorPreset": "consistency",
+              "paperRef": "Herlihy & Wing 1990; Lloyd et al., SOSP 2011 (MIT Lec 8, 17)"
+            },
+            {
+              "id": "02-memcached-leases-coherence",
+              "title": "Scaling Memcache at Facebook: Leases, Stale Sets & Gutter Pools",
+              "durationMinutes": 40,
+              "isSummary": false,
+              "simulatorId": "caching",
+              "simulatorPreset": "memcached-lease",
+              "labId": "mini-lab-4.1",
+              "paperRef": "Nishtala et al., NSDI 2013 (MIT 6.5840 Lec 16)"
+            },
+            {
+              "id": "03-llm-prefix-caching-routing",
+              "title": "LLM KV-Cache Coherence: RadixAttention, PagedAttention & Tiered Offloading",
+              "durationMinutes": 40,
+              "isSummary": false,
+              "simulatorId": "caching",
+              "simulatorPreset": "prefix-router",
+              "labId": "mini-lab-4.2",
+              "paperRef": "Kwon et al. SOSP 2023 (vLLM) & Zheng et al. NeurIPS 2024 (SGLang)"
+            },
+            {
+              "id": "04-phase-04-summary",
+              "title": "Phase 4 Summary: Consistency & Distributed Caching Synthesis",
+              "durationMinutes": 25,
+              "isSummary": true,
+              "simulatorId": "caching",
+              "simulatorPreset": "prefix-router",
+              "paperRef": "Phase 4 Architecture Review"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-05-capstone",
+      "number": 5,
+      "title": "Final Project Studio & Architecture Blueprints",
+      "shortTitle": "Phase 5: Capstone Studio",
+      "description": "Synthesize Phases 1–4 into production-grade distributed systems with complete architecture blueprints, failure-injection test plans, and observability checklists.",
+      "estimatedMinutes": 130,
+      "modules": [
+        {
+          "id": "p5-m1-blueprints",
+          "title": "Capstone Architecture Blueprints",
+          "lessons": [
+            {
+              "id": "01-blueprint-llm-kv-router",
+              "title": "Capstone Blueprint 1: Prefix-Cache-Aware Distributed LLM Serving Router",
+              "durationMinutes": 35,
+              "isSummary": false,
+              "simulatorId": "capstone",
+              "simulatorPreset": "llm-router",
+              "paperRef": "SGLang Router + Mooncake / vLLM Disaggregated Serving"
+            },
+            {
+              "id": "02-blueprint-raft-job-scheduler",
+              "title": "Capstone Blueprint 2: Raft-Backed Fault-Tolerant Distributed Job Scheduler",
+              "durationMinutes": 35,
+              "isSummary": false,
+              "simulatorId": "capstone",
+              "simulatorPreset": "raft-scheduler",
+              "paperRef": "Kubernetes etcd + Ray GCS Control Plane Pattern"
+            },
+            {
+              "id": "03-blueprint-sharded-replicated-kv",
+              "title": "Capstone Blueprint 3: Multi-Raft Sharded KV Store with Zero-Downtime Migration",
+              "durationMinutes": 35,
+              "isSummary": false,
+              "simulatorId": "capstone",
+              "simulatorPreset": "sharded-kv",
+              "paperRef": "CockroachDB / TiKV / MIT Lab 5 Full Synthesis"
+            },
+            {
+              "id": "04-phase-05-summary",
+              "title": "Phase 5 Summary: Chaos Engineering & Distributed Systems Mastery Checklist",
+              "durationMinutes": 25,
+              "isSummary": true,
+              "simulatorId": "capstone",
+              "simulatorPreset": "llm-router",
+              "paperRef": "Course Capstone & Chaos Rubric"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

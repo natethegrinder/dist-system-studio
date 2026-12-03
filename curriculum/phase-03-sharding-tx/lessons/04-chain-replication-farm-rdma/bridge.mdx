@@ -1,0 +1,10 @@
+# Production Bridge: GPUDirect RDMA, Mooncake & Cloud Storage Chains
+
+## 1. FaRM's Direct Descendant: GPUDirect RDMA in vLLM & SGLang!
+FaRM (MIT Lecture 14) is **the most important paper in the course for modern LLM infrastructure**:
+- **Mooncake**, **NVIDIA NIXL**, and **DeepEP** register GPU HBM and Host DRAM memory regions (`ibv_reg_mr`) with ConnectX-7 NICs (`400 Gbps`).
+- When a Decode worker pulls KV cache blocks from a Prefill node (or L2 DRAM pool), it issues **one-sided RDMA READ/WRITE verbs** directly from remote HBM to local HBM—bypassing Linux TCP/IP, bypassing Python, and **never interrupting the remote CPU scheduler**!
+- Just like FaRM's version check, KV transfer engines ensure producers mark block metadata `READY` *only after* the GPU stream event (`cudaEventRecord`) confirms tensor computation has finished, preventing stale/torn KV reads!
+
+## 2. Azure Storage & S3 Extent Replication
+Azure Storage's Stream Layer uses **Chain/Primary-Secondary extent pipelining** coordinated by a Paxos master—saturating 100Gbps storage NICs without leader fan-out amplification.

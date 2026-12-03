@@ -1,0 +1,15 @@
+# Two-Phase Commit (2PC), Multi-Paxos & Google Spanner TrueTime
+
+> **Paper Anchor:** Corbett et al., *Spanner: Google's Globally-Distributed Database* (OSDI 2012 — MIT 6.5840 Lectures 12–13).
+
+## Why Raft Alone Cannot Execute Cross-Shard Transactions
+Raft gives linearizability **within one shard**. Transferring `$100` from `Account A` (Shard 1) to `Account B` (Shard 2) requires **Two-Phase Commit (2PC)** + **Two-Phase Locking (2PL)**:
+
+1. **Classic 2PC Achilles' Heel**: If the single Transaction Coordinator crashes *after* participants vote `PREPARED`, participants hold locks **forever** because they cannot safely guess Commit vs. Abort!
+2. **Spanner's Architectural Stack**: Every participant shard AND the Coordinator itself is a **Paxos/Raft group**! Coordinator crashes recover in ~150ms via leader failover—locks are only held briefly across wide-area RTTs.
+
+## TrueTime (`TT.now() -> [earliest, latest]`) & Lock-Free Read-Only Transactions
+How do `99%` read-only transactions read a globally consistent snapshot across 50 shards **without acquiring locks or running 2PC**?
+- GPS receivers + rubidium atomic clocks bound clock uncertainty $\epsilon \le 3\text{--}7\text{ms}$.
+- When a Read-Write transaction picks commit timestamp $s = TT.\text{now}().\text{latest}$, the leader **waits until $TT.\text{now}().\text{earliest} > s$** (*Commit-Wait*, $\approx 2\epsilon$) before releasing locks or replying!
+- Result: If $T_2$ starts in real wall-clock time after $T_1$ finishes, **$s_2 > s_1$ is guaranteed mathematically**, allowing lock-free snapshot reads at $TT.\text{now}().\text{latest}$ on any up-to-date replica!

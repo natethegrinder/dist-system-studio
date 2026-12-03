@@ -1,0 +1,10 @@
+# Production Bridge: CockroachDB HLC, Cloud Spanner & Multi-Cluster Coordination
+
+## 1. Software Spanner Without Atomic Clocks: CockroachDB & YugabyteDB
+Outside Google's datacenters, commodity clouds use NTP ($\epsilon \approx 100\text{--}250\text{ms}$). **CockroachDB** replaces GPS hardware with **Hybrid Logical Clocks (HLC)**:
+- Reads that encounter a write within the NTP uncertainty window `[ts, ts + maxOffset]` simply restart at the higher timestamp—achieving serializability on standard AWS/Kubernetes nodes!
+
+## 2. Why Distributed AI Systems Avoid Cross-Shard 2PC
+Look at the latency equation of 2PC over Raft: `Prepare Quorum + Coordinator Quorum + Commit-Wait` $= 15\text{--}80\text{ms}$ while holding locks.
+- In **Kubernetes**, objects (`Pod`, `Deployment`) are updated independently via eventual controller reconciliation loops rather than cross-object ACID transactions!
+- In **vLLM / SGLang**, routing metadata uses optimistic eventual updates rather than 2PC locks so GPU schedulers never block.

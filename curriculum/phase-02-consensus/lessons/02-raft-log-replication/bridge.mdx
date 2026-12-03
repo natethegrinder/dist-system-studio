@@ -1,0 +1,10 @@
+# Production Bridge: `etcd` WAL Pipelining, ReadIndex & Distributed Log Engines
+
+## 1. How `etcd` Makes Raft Fast in Production
+In textbook MIT Lab 3B, leaders send one `AppendEntries` per heartbeat or command. Production **`etcd/raft`** adds three critical optimizations without changing safety:
+- **Batching & Pipelining**: Streams multiple `MsgApp` batches in flight before waiting for the previous RTT, saturating network bandwidth while writing the local Write-Ahead Log (`WAL`) concurrently with follower replication!
+- **`ReadIndex` Linearizable Reads**: Serving every `kubectl get pod` by appending a Raft log entry to disk would destroy `etcd` throughput. Instead, the leader records `readIndex = commitIndex`, confirms it is still leader via a lightweight heartbeat quorum (no disk `fsync`!), waits until `lastApplied >= readIndex`, and reads directly from local BoltDB (`bbolt`).
+- **No-Op Entry on Leader Election**: Immediately upon winning election in Term `T`, an `etcd` leader appends a blank **No-Op entry in Term `T`**—instantly satisfying the **Figure-8 rule** so all uncommitted entries from prior terms commit within 1 RTT!
+
+## 2. Cloud Storage Write-Ahead Logs: Aurora, BookKeeper & Kafka
+AWS Aurora, Apache BookKeeper, and Kafka (`acks=all` + `min.insync.replicas`) rely on the exact same replicated append-only log abstraction: commit durability is defined by quorum acknowledgment at a monotonically increasing log offset (`LSN` / `HighWatermark`).

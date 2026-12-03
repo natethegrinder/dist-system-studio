@@ -1,0 +1,37 @@
+{
+  "id": "mini-lab-1.2",
+  "phaseId": "phase-01-foundations",
+  "lessonId": "02-rpc-concurrency-idempotency",
+  "title": "Mini-Lab 1.2: Linearizable KV Server & At-Most-Once Duplicate RPC Detection",
+  "difficulty": "Foundational",
+  "estimatedMinutes": 35,
+  "description": "Implement a linearizable single-node Key/Value server and retrying Clerk over unreliable RPC links, preventing duplicate Append mutations via per-client sequence number tracking and bounded reply caching.",
+  "editableFiles": ["kvserver.go"],
+  "readOnlyFiles": ["kvserver_test.go"],
+  "tasks": [
+    {
+      "id": "task-1",
+      "testName": "TestKVBasicPutAppendGet",
+      "title": "Execute sequential Put, Append, and Get linearly",
+      "hint": "Store values in kv.store[key], return previous value on Append (or updated value per spec), and increment Clerk seqNum per logical client operation."
+    },
+    {
+      "id": "task-2",
+      "testName": "TestAtMostOnceUnderDroppedReplies",
+      "title": "Prevent duplicate Append mutations when RPC replies drop",
+      "hint": "Track lastApplied[ClientID] = {SeqNum, CachedValue}. When args.SeqNum <= entry.SeqNum, return entry.CachedValue without mutating kv.store."
+    },
+    {
+      "id": "task-3",
+      "testName": "TestConcurrentLinearizability",
+      "title": "Preserve multi-client linearizability under concurrent packet loss",
+      "hint": "Serialize mutations with kv.mu and ensure each Clerk retries with the exact same (ClientID, SeqNum) until Call returns true."
+    },
+    {
+      "id": "task-4",
+      "testName": "TestDedupTableMemoryBound",
+      "title": "Keep deduplication table O(num_clients) rather than O(total_requests)",
+      "hint": "Because each Clerk issues one RPC at a time in monotonically increasing SeqNum order, overwrite lastApplied[ClientID] whenever SeqNum advances."
+    }
+  ]
+}

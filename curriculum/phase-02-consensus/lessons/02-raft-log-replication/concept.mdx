@@ -1,0 +1,26 @@
+# Raft Log Replication: Consistency Backtracking & Figure-8 Commit Rule
+
+> **Paper Anchor:** Ongaro & Ousterhout, Raft §5.3–5.4.2 (MIT 6.5840 Lectures 6–7 & Lab 3B).
+
+## Inductive Proof in Code: How `PrevLogIndex` Enforces Identical Prefix Logs
+
+Every `AppendEntries` RPC carries `(PrevLogIndex, PrevLogTerm)`—the coordinates of the entry **immediately preceding** the new entries. If a follower's log does not match `PrevLogTerm` at `PrevLogIndex`, it **rejects** the RPC (`Success = false`). By mathematical induction, once a follower accepts at `PrevLogIndex`, its entire prefix `[1..PrevLogIndex]` is guaranteed identical to the leader's!
+
+```text
+Index:     1      2      3      4      5
+Leader:  [t1]   [t1]   [t2]   [t3]   [t3]   (Term 3 Leader, nextIndex[f]=5)
+Follower:[t1]   [t1]   [t1]   [t1]          (Divergent uncommitted suffix from old Term 1!)
+                              ^
+        AE(prevIdx=4, prevTerm=3) -> REJECT! (Follower has term=1 at idx 4)
+        Fast Backtrack -> AE(prevIdx=2, prevTerm=1, entries=[t2@3, t3@4, t3@5]) -> ACCEPT & TRUNCATE idx 3..4!
+```
+
+## Two Critical Subtle Rules (Tested Directly in Mini-Lab 2.2!)
+
+### 1. Never Truncate a Valid Longer Log on Out-of-Order RPCs!
+Suppose the leader sends `AE1` (`entries=[idx 3]`) and `AE2` (`entries=[idx 3, idx 4]`), and the network delivers **`AE2` first**, then **`AE1`**. If `AE1` blindly sets `rf.log = append(rf.log[:prev+1], args.Entries...)`, **it just deleted entry 4**!
+**Rule:** Iterate through `args.Entries`; truncate `rf.log[:pos]` **ONLY** if an existing entry at `pos` has a **different term** (`rf.log[pos].Term != entry.Term`).
+
+### 2. The Infamous Figure-8 Commit Rule (§5.4.2)
+Suppose Leader `n0` in **Term 4** replicates an uncommitted entry from **Term 2** (`idx=1, term=2`) onto 3 of 5 servers—and then crashes *before* writing anything in Term 4. Another server `n4` holding `(idx=1, term=3)` can STILL win election in Term 5 (because `term 3 > term 2` in `RequestVote`!) and **overwrite** that Term-2 entry across all 5 servers!
+Therefore: **A leader in `currentTerm` may ONLY advance `commitIndex = N` if `rf.log[N].Term == rf.currentTerm`!** Once that current-term entry commits, Log Matching indirectly commits every prior-term entry beneath it.

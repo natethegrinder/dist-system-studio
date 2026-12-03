@@ -1,0 +1,48 @@
+# Raft Leader Election: Randomized Timers, Quorums & Election Safety
+
+> **Paper Anchor:** Diego Ongaro & John Ousterhout, *In Search of an Understandable Consensus Algorithm* (USENIX ATC 2014, §5.1–5.2 & §5.4.1 — MIT 6.5840 Lecture 6 & Lab 3A).
+
+## How Quorum Intersection Eliminates Split-Brain
+
+In a cluster of $N = 2f + 1$ servers (e.g., $N = 5$, quorum $= 3$), **any two subsets of size 3 must overlap in at least one server**:
+
+```text
+Cluster: [ n0, n1, n2, n3, n4 ]   (Quorum = 3)
+Quorum A: { n0, n1, n2 }
+Quorum B:         { n2, n3, n4 }
+                    ^^
+            Overlap Voter n2!
+   (n2 sets votedFor once per term -> A and B CANNOT both win Term T!)
+```
+
+## State Transitions & The Randomized Timer Trick
+
+Every Raft server is in one of three states: **Follower**, **Candidate**, or **Leader**.
+
+```text
+                    times out, starts election
+                    (term++, vote self, send RV)
+       +----------+ ---------------------------> +-----------+
+  ---> | Follower |                              | Candidate | ----+
+       +----------+ <--------------------------- +-----------+     | times out,
+            ^       discovers leader or higher term    |           | new election
+            |                                          |           | (term++)
+            |       discovers higher term        wins majority     |
+            |       +--------+ <-----------------------+           |
+            +------ | Leader |                                     |
+                    +--------+           <-------------------------+
+                    (sends periodic empty AppendEntries heartbeats)
+```
+
+### Why Randomized Timeouts (`150ms–300ms`) Matter
+If two partitioned candidates wake up at the exact same millisecond, they split the votes (`2 vs 2`) and neither reaches `3`. Randomizing `electionTimeout` per reset ensures one candidate wakes up ~50–100ms before the others in the next term, gathering a quorum before rivals increment their term!
+
+### Two Subtle Bugs That Break MIT Lab 3A
+
+<InvariantCallout title="Bug #1: Resetting the Election Timer Unconditionally">
+Reset `lastElectionReset` **ONLY** when: (a) starting an election, (b) **granting** a vote to a candidate, or (c) receiving `AppendEntries` from a valid leader (`args.Term >= currentTerm`). If you reset your timer when *denying* a vote to a stale candidate, that stale candidate can keep resetting everyone's timers forever—preventing the node with the up-to-date log from ever timing out and winning!
+</InvariantCallout>
+
+<InvariantCallout title="Bug #2: Stale Goroutine Vote Replies">
+Because `RequestVote` RPCs run in concurrent goroutines *without* holding `rf.mu`, by the time a reply arrives 80ms later, your node might already be in Term `T+2` or already `Follower`! Always re-check `rf.role == RoleCandidate && rf.currentTerm == args.Term` after re-acquiring `rf.mu`.
+</InvariantCallout>

@@ -1,0 +1,50 @@
+{
+  "invariants": [
+    "Versioned Configuration Monotonicity: Cluster configurations are immutable and strictly numbered (Config #0, #1, #2...) inside a Raft-replicated Shard Controller.",
+    "Deterministic Rebalancing: Given the same Raft log entry (Join/Leave/Move), every Shard Controller replica MUST compute the exact same [NShards]GID array\u2014requiring sorted map keys in Go!",
+    "Minimal Shard Movement: Adding a 4th group to a 3-group cluster moves only ~1/4 of shards rather than rehashing the entire keyspace."
+  ],
+  "bridgeCards": [
+    {
+      "domain": "kubernetes",
+      "title": "Consistent Hash Ring Ingress (Maglev / Envoy)",
+      "systems": "Envoy Proxy \u2022 Cilium Maglev \u2022 EndpointSlice",
+      "coreMapping": "Maps Kubernetes Pod endpoints onto a consistent hash ring so pod autoscaling preserves ~N/(N+1) session/cache affinity.",
+      "keyTakeaways": [
+        "Virtual nodes (vnodes) smooth variance when group counts are small."
+      ]
+    },
+    {
+      "domain": "llm-inference",
+      "title": "Bounded-Load Consistent Hashing for KV Locality",
+      "systems": "vLLM Router \u2022 Envoy AI Gateway",
+      "coreMapping": "Routes multi-turn chat sessions to consistent GPU replicas while spilling hot tenants when queue depth crosses threshold.",
+      "keyTakeaways": [
+        "Pure hashing hot-spots popular system prompts; bounded-load adds capacity guards."
+      ]
+    },
+    {
+      "domain": "cloud-storage",
+      "title": "Fixed Hash Slots vs. Dynamic Range Splits",
+      "systems": "Azure Storage \u2022 DynamoDB \u2022 Redis Cluster",
+      "coreMapping": "Fixed logical shards (MIT Lab 5 / Redis 16k slots) simplify hashing; range splits (Azure/Spanner) preserve ordered scans.",
+      "keyTakeaways": [
+        "Separating key->shard from shard->group makes rebalancing an O(NShards) metadata table edit."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "What happens if a Raft-backed ShardController iterates directly over a Go `map[int][]string` when computing a Join rebalance?",
+      "options": [
+        "The compiler rejects the program.",
+        "Different Raft replicas iterate the map in different random orders and compute DIFFERENT shard owners from the same Raft log index, breaking state machine determinism!",
+        "Only client latency increases slightly.",
+        "encoding/gob sorts maps automatically."
+      ],
+      "answerIndex": 1,
+      "explanation": "State machine replication requires 100% deterministic execution on every replica; Go randomizes map iteration order intentionally."
+    }
+  ]
+}

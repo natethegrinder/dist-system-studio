@@ -60,6 +60,30 @@ type TestRunRecord struct {
 	CreatedAt     string  `json:"createdAt"`
 }
 
+// AgySession represents a user AI-Mode session backed by a resumable local `agy` conversation_id.
+type AgySession struct {
+	ID                string `json:"id"`
+	AgyConversationID string `json:"agyConversationId"`
+	Title             string `json:"title"`
+	LessonID          string `json:"lessonId"`
+	Model             string `json:"model"`
+	Effort            string `json:"effort"`
+	CreatedAt         string `json:"createdAt"`
+	UpdatedAt         string `json:"updatedAt"`
+}
+
+// AgyMessage stores one user or assistant turn inside an AgySession.
+type AgyMessage struct {
+	ID          int64  `json:"id"`
+	SessionID   string `json:"sessionId"`
+	Role        string `json:"role"` // "user" | "assistant"
+	Content     string `json:"content"`
+	ToolsJSON   string `json:"toolsJson,omitempty"`
+	DurationMs  int64  `json:"durationMs,omitempty"`
+	TokensTotal int    `json:"tokensTotal,omitempty"`
+	CreatedAt   string `json:"createdAt"`
+}
+
 // Open initializes the SQLite database at dbPath and runs schema migrations.
 func Open(dbPath string) (*Store, error) {
 	if err := os.MkdirAll(filepath.Dir(dbPath), 0o755); err != nil {
@@ -130,6 +154,28 @@ func (s *Store) migrate() error {
 			created_at TEXT NOT NULL
 		);`,
 		`CREATE INDEX IF NOT EXISTS idx_test_runs_lab ON test_runs(lab_id, id DESC);`,
+		`CREATE TABLE IF NOT EXISTS agy_sessions (
+			id TEXT PRIMARY KEY,
+			agy_conversation_id TEXT NOT NULL DEFAULT '',
+			title TEXT NOT NULL,
+			lesson_id TEXT NOT NULL DEFAULT '',
+			model TEXT NOT NULL DEFAULT '',
+			effort TEXT NOT NULL DEFAULT 'medium',
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		);`,
+		`CREATE INDEX IF NOT EXISTS idx_agy_sessions_updated ON agy_sessions(updated_at DESC);`,
+		`CREATE TABLE IF NOT EXISTS agy_messages (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			session_id TEXT NOT NULL,
+			role TEXT NOT NULL,
+			content TEXT NOT NULL,
+			tools_json TEXT NOT NULL DEFAULT '[]',
+			duration_ms INTEGER NOT NULL DEFAULT 0,
+			tokens_total INTEGER NOT NULL DEFAULT 0,
+			created_at TEXT NOT NULL
+		);`,
+		`CREATE INDEX IF NOT EXISTS idx_agy_messages_session ON agy_messages(session_id, id ASC);`,
 	}
 
 	for _, q := range stmts {
@@ -352,4 +398,140 @@ func (s *Store) ListTestRuns(labID string, limit int) ([]TestRunRecord, error) {
 		out = append(out, r)
 	}
 	return out, rows.Err()
+}
+
+// CreateAgySession creates a new persisted AI-Mode session in SQLite.
+func (s *Store) CreateAgySession(id, title, lessonID, model, effort string) (AgySession, error) {
+	now := nowISO()
+	if title == "" {
+		title = "Session " + time.Now().Format("15:04")
+	}
+	if effort == "" {
+		effort = "medium"
+	}
+	sess := AgySession{
+		ID:        id,
+		Title:     title,
+		LessonID:  lessonID,
+		Model:     model,
+		Effort:    effort,
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
+	_, err := s.db.Exec(`
+		INSERT INTO agy_sessions (id, agy_conversation_id, title, lesson_id, model, effort, created_at, updated_at)
+		VALUES (?, '', ?, ?, ?, ?, ?, ?)
+	`, sess.ID, sess.Title, sess.LessonID, sess.Model, sess.Effort, now, now)
+	return sess, err
+}
+
+// ListAgySessions returns saved AI-Mode sessions ordered by most recently updated.
+func (s *Store) ListAgySessions(lessonID string) ([]AgySession, error) {
+	var (
+		rows *sql.Rows
+		err  error
+	)
+	if lessonID != "" {
+		rows, err = s.db.Query(`
+			SELECT id, agy_conversation_id, title, lesson_id, model, effort, created_at, updated_at
+			FROM agy_sessions
+			WHERE lesson_id = ? OR lesson_id = ''
+			ORDER BY updated_at DESC
+			LIMIT 40
+		`, lessonID)
+	} else {
+		rows, err = s.db.Query(`
+			SELECT id, agy_conversation_id, title, lesson_id, model, effort, created_at, updated_at
+			FROM agy_sessions
+			ORDER BY updated_at DESC
+			LIMIT 40
+		`)
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []AgySession
+	for rows.Next() {
+		var item AgySession
+		if err := rows.Scan(&item.ID, &item.AgyConversationID, &item.Title, &item.LessonID, &item.Model, &item.Effort, &item.CreatedAt, &item.UpdatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, item)
+	}
+	return out, rows.Err()
+}
+
+// GetAgySession fetches a single session and its full message history.
+func (s *Store) GetAgySession(sessionID string) (AgySession, []AgyMessage, error) {
+	var sess AgySession
+	err := s.db.QueryRow(`
+		SELECT id, agy_conversation_id, title, lesson_id, model, effort, created_at, updated_at
+		FROM agy_sessions WHERE id = ?
+	`, sessionID).Scan(&sess.ID, &sess.AgyConversationID, &sess.Title, &sess.LessonID, &sess.Model, &sess.Effort, &sess.CreatedAt, &sess.UpdatedAt)
+	if err != nil {
+		return sess, nil, err
+	}
+
+	rows, err := s.db.Query(`
+		SELECT id, session_id, role, content, tools_json, duration_ms, tokens_total, created_at
+		FROM agy_messages
+		WHERE session_id = ?
+		ORDER BY id ASC
+	`, sessionID)
+	if err != nil {
+		return sess, nil, err
+	}
+	defer rows.Close()
+
+	var msgs []AgyMessage
+	for rows.Next() {
+		var m AgyMessage
+		if err := rows.Scan(&m.ID, &m.SessionID, &m.Role, &m.Content, &m.ToolsJSON, &m.DurationMs, &m.TokensTotal, &m.CreatedAt); err != nil {
+			return sess, nil, err
+		}
+		msgs = append(msgs, m)
+	}
+	return sess, msgs, rows.Err()
+}
+
+// UpdateAgySessionMeta updates the linked `agy` conversation_id, model, effort, or title.
+func (s *Store) UpdateAgySessionMeta(sessionID, agyConvID, model, effort string) error {
+	now := nowISO()
+	_, err := s.db.Exec(`
+		UPDATE agy_sessions
+		SET agy_conversation_id = CASE WHEN ? != '' THEN ? ELSE agy_conversation_id END,
+		    model = CASE WHEN ? != '' THEN ? ELSE model END,
+		    effort = CASE WHEN ? != '' THEN ? ELSE effort END,
+		    updated_at = ?
+		WHERE id = ?
+	`, agyConvID, agyConvID, model, model, effort, effort, now, sessionID)
+	return err
+}
+
+// AppendAgyMessage stores a user or assistant message and bumps session updated_at.
+func (s *Store) AppendAgyMessage(msg AgyMessage) (AgyMessage, error) {
+	now := nowISO()
+	if msg.ToolsJSON == "" {
+		msg.ToolsJSON = "[]"
+	}
+	res, err := s.db.Exec(`
+		INSERT INTO agy_messages (session_id, role, content, tools_json, duration_ms, tokens_total, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?)
+	`, msg.SessionID, msg.Role, msg.Content, msg.ToolsJSON, msg.DurationMs, msg.TokensTotal, now)
+	if err != nil {
+		return msg, err
+	}
+	msg.ID, _ = res.LastInsertId()
+	msg.CreatedAt = now
+	_, _ = s.db.Exec(`UPDATE agy_sessions SET updated_at = ? WHERE id = ?`, now, msg.SessionID)
+	return msg, nil
+}
+
+// DeleteAgySession removes a session and all of its messages from SQLite.
+func (s *Store) DeleteAgySession(sessionID string) error {
+	_, _ = s.db.Exec(`DELETE FROM agy_messages WHERE session_id = ?`, sessionID)
+	_, err := s.db.Exec(`DELETE FROM agy_sessions WHERE id = ?`, sessionID)
+	return err
 }

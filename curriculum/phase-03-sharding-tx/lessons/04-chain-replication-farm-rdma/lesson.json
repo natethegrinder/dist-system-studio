@@ -51,7 +51,7 @@
     {
       "title": "Object Storage on CRAQ: High-Throughput Chain Replication for Read-Mostly Workloads (USENIX '09)",
       "venue": "MIT 6.5840 Paper",
-      "url": "https://pdos.csail.mit.edu/6.824/papers/craq.pdf",
+      "url": "https://www.usenix.org/conference/usenix-09/object-storage-craq-high-throughput-chain-replication-read-mostly-workloads",
       "category": "mit-paper"
     },
     {

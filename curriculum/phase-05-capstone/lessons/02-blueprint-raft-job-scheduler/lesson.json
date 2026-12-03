@@ -57,7 +57,7 @@
     {
       "title": "The Chubby Lock Service for Loosely-Coupled Distributed Systems \u2014 Burrows (OSDI '06)",
       "venue": "MIT Classic Paper",
-      "url": "https://pdos.csail.mit.edu/6.824/papers/chubby.pdf",
+      "url": "https://www.usenix.org/legacy/event/osdi06/tech/full_papers/burrows/burrows_html/index.html",
       "category": "mit-paper"
     }
   ]

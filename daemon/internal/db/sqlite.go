@@ -63,6 +63,7 @@ type TestRunRecord struct {
 // AgySession represents a user AI-Mode session backed by a resumable local `agy` conversation_id.
 type AgySession struct {
 	ID                string `json:"id"`
+	Agent             string `json:"agent"`
 	AgyConversationID string `json:"agyConversationId"`
 	Title             string `json:"title"`
 	LessonID          string `json:"lessonId"`
@@ -156,6 +157,7 @@ func (s *Store) migrate() error {
 		`CREATE INDEX IF NOT EXISTS idx_test_runs_lab ON test_runs(lab_id, id DESC);`,
 		`CREATE TABLE IF NOT EXISTS agy_sessions (
 			id TEXT PRIMARY KEY,
+			agent TEXT NOT NULL DEFAULT 'agy',
 			agy_conversation_id TEXT NOT NULL DEFAULT '',
 			title TEXT NOT NULL,
 			lesson_id TEXT NOT NULL DEFAULT '',
@@ -181,6 +183,34 @@ func (s *Store) migrate() error {
 	for _, q := range stmts {
 		if _, err := s.db.Exec(q); err != nil {
 			return fmt.Errorf("migrate query failed: %w", err)
+		}
+	}
+	// Existing installations predate the agent selector.
+	var hasAgent bool
+	rows, err := s.db.Query(`PRAGMA table_info(agy_sessions)`)
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var cid, notNull, pk int
+		var name, typ string
+		var def sql.NullString
+		if err := rows.Scan(&cid, &name, &typ, &notNull, &def, &pk); err != nil {
+			rows.Close()
+			return err
+		}
+		if name == "agent" {
+			hasAgent = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	rows.Close()
+	if !hasAgent {
+		if _, err := s.db.Exec(`ALTER TABLE agy_sessions ADD COLUMN agent TEXT NOT NULL DEFAULT 'agy'`); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -402,6 +432,13 @@ func (s *Store) ListTestRuns(labID string, limit int) ([]TestRunRecord, error) {
 
 // CreateAgySession creates a new persisted AI-Mode session in SQLite.
 func (s *Store) CreateAgySession(id, title, lessonID, model, effort string) (AgySession, error) {
+	return s.CreateAgentSession(id, "agy", title, lessonID, model, effort)
+}
+
+func (s *Store) CreateAgentSession(id, agent, title, lessonID, model, effort string) (AgySession, error) {
+	if agent != "agy" && agent != "codex" {
+		return AgySession{}, fmt.Errorf("unsupported agent %q", agent)
+	}
 	now := nowISO()
 	if title == "" {
 		title = "Session " + time.Now().Format("15:04")
@@ -411,6 +448,7 @@ func (s *Store) CreateAgySession(id, title, lessonID, model, effort string) (Agy
 	}
 	sess := AgySession{
 		ID:        id,
+		Agent:     agent,
 		Title:     title,
 		LessonID:  lessonID,
 		Model:     model,
@@ -419,9 +457,9 @@ func (s *Store) CreateAgySession(id, title, lessonID, model, effort string) (Agy
 		UpdatedAt: now,
 	}
 	_, err := s.db.Exec(`
-		INSERT INTO agy_sessions (id, agy_conversation_id, title, lesson_id, model, effort, created_at, updated_at)
-		VALUES (?, '', ?, ?, ?, ?, ?, ?)
-	`, sess.ID, sess.Title, sess.LessonID, sess.Model, sess.Effort, now, now)
+		INSERT INTO agy_sessions (id, agent, agy_conversation_id, title, lesson_id, model, effort, created_at, updated_at)
+		VALUES (?, ?, '', ?, ?, ?, ?, ?, ?)
+	`, sess.ID, agent, sess.Title, sess.LessonID, sess.Model, sess.Effort, now, now)
 	return sess, err
 }
 
@@ -433,7 +471,7 @@ func (s *Store) ListAgySessions(lessonID string) ([]AgySession, error) {
 	)
 	if lessonID != "" {
 		rows, err = s.db.Query(`
-			SELECT id, agy_conversation_id, title, lesson_id, model, effort, created_at, updated_at
+			SELECT id, agent, agy_conversation_id, title, lesson_id, model, effort, created_at, updated_at
 			FROM agy_sessions
 			WHERE lesson_id = ? OR lesson_id = ''
 			ORDER BY updated_at DESC
@@ -441,7 +479,7 @@ func (s *Store) ListAgySessions(lessonID string) ([]AgySession, error) {
 		`, lessonID)
 	} else {
 		rows, err = s.db.Query(`
-			SELECT id, agy_conversation_id, title, lesson_id, model, effort, created_at, updated_at
+			SELECT id, agent, agy_conversation_id, title, lesson_id, model, effort, created_at, updated_at
 			FROM agy_sessions
 			ORDER BY updated_at DESC
 			LIMIT 40
@@ -455,7 +493,7 @@ func (s *Store) ListAgySessions(lessonID string) ([]AgySession, error) {
 	var out []AgySession
 	for rows.Next() {
 		var item AgySession
-		if err := rows.Scan(&item.ID, &item.AgyConversationID, &item.Title, &item.LessonID, &item.Model, &item.Effort, &item.CreatedAt, &item.UpdatedAt); err != nil {
+		if err := rows.Scan(&item.ID, &item.Agent, &item.AgyConversationID, &item.Title, &item.LessonID, &item.Model, &item.Effort, &item.CreatedAt, &item.UpdatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, item)
@@ -467,9 +505,9 @@ func (s *Store) ListAgySessions(lessonID string) ([]AgySession, error) {
 func (s *Store) GetAgySession(sessionID string) (AgySession, []AgyMessage, error) {
 	var sess AgySession
 	err := s.db.QueryRow(`
-		SELECT id, agy_conversation_id, title, lesson_id, model, effort, created_at, updated_at
+		SELECT id, agent, agy_conversation_id, title, lesson_id, model, effort, created_at, updated_at
 		FROM agy_sessions WHERE id = ?
-	`, sessionID).Scan(&sess.ID, &sess.AgyConversationID, &sess.Title, &sess.LessonID, &sess.Model, &sess.Effort, &sess.CreatedAt, &sess.UpdatedAt)
+	`, sessionID).Scan(&sess.ID, &sess.Agent, &sess.AgyConversationID, &sess.Title, &sess.LessonID, &sess.Model, &sess.Effort, &sess.CreatedAt, &sess.UpdatedAt)
 	if err != nil {
 		return sess, nil, err
 	}

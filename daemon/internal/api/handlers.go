@@ -13,6 +13,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"distsys.studio/daemon/internal/agy"
+	"distsys.studio/daemon/internal/codex"
 	"distsys.studio/daemon/internal/db"
 	"distsys.studio/daemon/internal/runner"
 	"distsys.studio/daemon/internal/tracer"
@@ -21,19 +22,21 @@ import (
 
 // Server wires HTTP REST endpoints and WebSocket test execution streams.
 type Server struct {
-	store     *db.Store
-	wsMgr     *workspace.Manager
-	agyBridge *agy.Bridge
-	upgrader  websocket.Upgrader
-	runMu     sync.Mutex // serializes heavy `go test -race` runs cleanly per local machine
+	store       *db.Store
+	wsMgr       *workspace.Manager
+	agyBridge   *agy.Bridge
+	codexBridge *codex.Bridge
+	upgrader    websocket.Upgrader
+	runMu       sync.Mutex // serializes heavy `go test -race` runs cleanly per local machine
 }
 
 // NewServer constructs an API Server.
 func NewServer(store *db.Store, wsMgr *workspace.Manager) *Server {
 	return &Server{
-		store:     store,
-		wsMgr:     wsMgr,
-		agyBridge: agy.NewBridge(),
+		store:       store,
+		wsMgr:       wsMgr,
+		agyBridge:   agy.NewBridge(),
+		codexBridge: codex.NewBridge(),
 		upgrader: websocket.Upgrader{
 			CheckOrigin: func(r *http.Request) bool {
 				origin := r.Header.Get("Origin")
@@ -68,6 +71,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/workspace/{labId}/solution", s.handleGetSolution)
 
 	mux.HandleFunc("GET /api/agy/status", s.handleAgyStatus)
+	mux.HandleFunc("GET /api/agents/status", s.handleAgentsStatus)
 	mux.HandleFunc("GET /api/agy/sessions", s.handleListAgySessions)
 	mux.HandleFunc("POST /api/agy/sessions", s.handleCreateAgySession)
 	mux.HandleFunc("GET /api/agy/sessions/{sessionId}", s.handleGetAgySession)
@@ -75,6 +79,7 @@ func (s *Server) Handler() http.Handler {
 
 	mux.HandleFunc("/ws/run/{labId}", s.handleWSRun)
 	mux.HandleFunc("/ws/agy/chat/{sessionId}", s.handleWSAgyChat)
+	mux.HandleFunc("/ws/agents/chat/{sessionId}", s.handleWSAgyChat)
 
 	return withCORS(mux)
 }
@@ -461,6 +466,29 @@ func (s *Server) handleAgyStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
+func (s *Server) handleAgentsStatus(w http.ResponseWriter, r *http.Request) {
+	codePath, codeErr := s.codexBridge.ResolveBinary()
+	agyPath, agyErr := s.agyBridge.ResolveBinary()
+	agyStatus := map[string]any{"available": agyErr == nil, "models": []agy.ModelOption{}}
+	if agyErr != nil {
+		agyStatus["error"] = agyErr.Error()
+	} else {
+		agyStatus["binaryPath"] = agyPath
+		if models, err := s.agyBridge.ListModels(r.Context()); err == nil && models != nil {
+			agyStatus["models"] = models
+		} else if err != nil {
+			agyStatus["modelsError"] = err.Error()
+		}
+	}
+	codeStatus := map[string]any{"available": codeErr == nil, "models": []agy.ModelOption{}}
+	if codeErr != nil {
+		codeStatus["error"] = codeErr.Error()
+	} else {
+		codeStatus["binaryPath"] = codePath
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"agy": agyStatus, "codex": codeStatus})
+}
+
 func (s *Server) handleListAgySessions(w http.ResponseWriter, r *http.Request) {
 	lessonID := r.URL.Query().Get("lessonId")
 	sessions, err := s.store.ListAgySessions(lessonID)
@@ -476,14 +504,22 @@ func (s *Server) handleListAgySessions(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleCreateAgySession(w http.ResponseWriter, r *http.Request) {
 	var body struct {
+		Agent    string `json:"agent"`
 		Title    string `json:"title"`
 		LessonID string `json:"lessonId"`
 		Model    string `json:"model"`
 		Effort   string `json:"effort"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
+	if body.Agent == "" {
+		body.Agent = "agy"
+	}
+	if body.Agent != "agy" && body.Agent != "codex" {
+		writeErr(w, http.StatusBadRequest, fmt.Errorf("unsupported agent %q", body.Agent))
+		return
+	}
 	id := "sess-" + uuid.NewString()[:8]
-	sess, err := s.store.CreateAgySession(id, body.Title, body.LessonID, body.Model, body.Effort)
+	sess, err := s.store.CreateAgentSession(id, body.Agent, body.Title, body.LessonID, body.Model, body.Effort)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, err)
 		return
@@ -589,53 +625,65 @@ func (s *Server) handleWSAgyChat(w http.ResponseWriter, r *http.Request) {
 		effEffort = sess.Effort
 	}
 
-	res, streamErr := s.agyBridge.StreamPrompt(r.Context(), agy.StreamOptions{
-		Prompt:            composedPrompt,
-		AgyConversationID: sess.AgyConversationID,
-		Model:             effModel,
-		Effort:            effEffort,
-		WorkDir:           workDir,
-		OnInit: func(agyConvID string) {
-			_ = s.store.UpdateAgySessionMeta(sessionID, agyConvID, effModel, effEffort)
-			sendFrame(map[string]any{
-				"type":              "init",
-				"agyConversationId": agyConvID,
-			})
-		},
-		OnDelta: func(delta string) {
-			sendFrame(map[string]any{
-				"type":  "delta",
-				"delta": delta,
-			})
-		},
-		OnTool: func(tev agy.ToolEvent) {
-			sendFrame(map[string]any{
-				"type": "tool",
-				"tool": tev,
-			})
-		},
-	})
-	if streamErr != nil {
-		sendFrame(map[string]any{"type": "error", "message": streamErr.Error()})
-		return
+	var response, conversationID string
+	var durationMs int64
+	var totalTokens int
+	var toolsUsed []agy.ToolEvent
+	onInit := func(convID string) {
+		_ = s.store.UpdateAgySessionMeta(sessionID, convID, effModel, effEffort)
+		sendFrame(map[string]any{"type": "init", "agyConversationId": convID})
+	}
+	onDelta := func(delta string) { sendFrame(map[string]any{"type": "delta", "delta": delta}) }
+	onTool := func(tev agy.ToolEvent) { sendFrame(map[string]any{"type": "tool", "tool": tev}) }
+	if sess.Agent == "codex" {
+		res, streamErr := s.codexBridge.StreamPrompt(r.Context(), codex.StreamOptions{
+			Prompt: composedPrompt, ConversationID: sess.AgyConversationID,
+			Model: effModel, Effort: effEffort, WorkDir: workDir,
+			OnInit: onInit, OnDelta: onDelta,
+			OnTool: func(t codex.ToolEvent) { onTool(agy.ToolEvent{ToolName: t.ToolName, State: t.State}) },
+		})
+		if streamErr != nil {
+			sendFrame(map[string]any{"type": "error", "message": streamErr.Error()})
+			return
+		}
+		response, conversationID, durationMs, totalTokens = res.Response, res.ConversationID, res.DurationMs, res.TotalTokens
+		for _, t := range res.ToolsUsed {
+			toolsUsed = append(toolsUsed, agy.ToolEvent{ToolName: t.ToolName, State: t.State})
+		}
+	} else {
+		res, streamErr := s.agyBridge.StreamPrompt(r.Context(), agy.StreamOptions{
+			Prompt:            composedPrompt,
+			AgyConversationID: sess.AgyConversationID,
+			Model:             effModel,
+			Effort:            effEffort,
+			WorkDir:           workDir,
+			OnInit:            onInit,
+			OnDelta:           onDelta,
+			OnTool:            onTool,
+		})
+		if streamErr != nil {
+			sendFrame(map[string]any{"type": "error", "message": streamErr.Error()})
+			return
+		}
+		response, conversationID, durationMs, totalTokens, toolsUsed = res.Response, res.AgyConversationID, res.DurationMs, res.TotalTokens, res.ToolsUsed
 	}
 
-	_ = s.store.UpdateAgySessionMeta(sessionID, res.AgyConversationID, effModel, effEffort)
-	toolsRaw, _ := json.Marshal(res.ToolsUsed)
+	_ = s.store.UpdateAgySessionMeta(sessionID, conversationID, effModel, effEffort)
+	toolsRaw, _ := json.Marshal(toolsUsed)
 	assistantMsg, _ := s.store.AppendAgyMessage(db.AgyMessage{
 		SessionID:   sessionID,
 		Role:        "assistant",
-		Content:     res.Response,
+		Content:     response,
 		ToolsJSON:   string(toolsRaw),
-		DurationMs:  res.DurationMs,
-		TokensTotal: res.TotalTokens,
+		DurationMs:  durationMs,
+		TokensTotal: totalTokens,
 	})
 
 	sendFrame(map[string]any{
 		"type":              "complete",
-		"agyConversationId": res.AgyConversationID,
+		"agyConversationId": conversationID,
 		"message":           assistantMsg,
-		"durationMs":        res.DurationMs,
-		"totalTokens":       res.TotalTokens,
+		"durationMs":        durationMs,
+		"totalTokens":       totalTokens,
 	})
 }

@@ -62,7 +62,7 @@ dist-system-studio/
 3. **Readings, Notes & AI Mode**:
    - Every lesson lists clickable source links (MIT paper/lab/lecture notes and production references) from `lesson.json` `readings`, also appended to the MDX as *Official Readings & Paper Links*.
    - **Notes** is a MarkText-style editor: type directly in rendered mode (`#`, `**bold**`, `` `code` ``, fences, `- [ ]` tasks, `/` block menu), or switch to Split / raw `.md`. Autosaves to SQLite.
-   - **AI Mode** prompts your *local* `agy` (found on `PATH`, `~/.local/bin/agy`, or `AGY_BIN`). Each session maps to one resumable `agy` conversation; lesson context is optional per prompt, and answers can be appended to Notes. See `docs/architecture/decisions/0001-agy-headless-bridge.md`.
+   - **AI Mode** offers your locally configured `agy` or `codex` CLI. Each saved session belongs to one agent and resumes that agent's conversation; lesson context is optional per prompt, and answers can be appended to Notes. Codex uses read-only filesystem access. Set `AGY_BIN` or `CODEX_BIN` if the executable is not on `PATH`. See `docs/architecture/decisions/0001-agy-headless-bridge.md` and `0002-codex-agent.md`.
 
 2. **Automated Verification Suite**:
 ```bash

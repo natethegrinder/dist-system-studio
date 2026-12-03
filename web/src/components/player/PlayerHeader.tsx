@@ -175,7 +175,7 @@ export function PlayerHeader({
           </button>
         )}
 
-        {/* AI Mode (local agy) */}
+        {/* AI Mode (local agents) */}
         {lesson && (
           <button
             onClick={onToggleAgy}
@@ -184,7 +184,7 @@ export function PlayerHeader({
                 ? 'border-ps-accent bg-ps-accent/20 text-white'
                 : 'border-ps-border bg-ps-panel text-slate-300 hover:text-white'
             }`}
-            title="AI Mode: prompt your local agy (per-session)"
+            title="AI Mode: prompt local agy or Codex (per session)"
           >
             <Bot className="h-3.5 w-3.5" />
             <span className="hidden md:inline">AI</span>

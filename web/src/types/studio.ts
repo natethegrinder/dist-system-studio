@@ -181,8 +181,12 @@ export interface AgyStatus {
   models: AgyModelOption[];
 }
 
+export type AgentId = 'agy' | 'codex';
+export type AgentsStatus = Record<AgentId, AgyStatus>;
+
 export interface AgySession {
   id: string;
+  agent: AgentId;
   agyConversationId: string;
   title: string;
   lessonId: string;

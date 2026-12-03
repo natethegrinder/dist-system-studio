@@ -2,6 +2,8 @@ import type {
   AgyMessage,
   AgySession,
   AgyStatus,
+  AgentsStatus,
+  AgentId,
   AgyToolEvent,
   CourseManifest,
   DaemonHealth,
@@ -134,6 +136,10 @@ export async function fetchAgyStatus(): Promise<AgyStatus> {
   return requestJSON<AgyStatus>('/api/agy/status');
 }
 
+export async function fetchAgentsStatus(): Promise<AgentsStatus> {
+  return requestJSON<AgentsStatus>('/api/agents/status');
+}
+
 export async function fetchAgySessions(
   lessonId?: string
 ): Promise<{ sessions: AgySession[] }> {
@@ -142,6 +148,7 @@ export async function fetchAgySessions(
 }
 
 export async function createAgySession(payload: {
+  agent?: AgentId;
   title?: string;
   lessonId?: string;
   model?: string;

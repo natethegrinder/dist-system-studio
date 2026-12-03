@@ -1,0 +1,18 @@
+# Dependencies & Build Outputs
+node_modules/
+web/.next/
+web/out/
+web/tsconfig.tsbuildinfo
+
+# Local Daemon Runtime Data & Student Workspaces
+daemon/bin/
+daemon/data/*.db
+daemon/data/*.db-shm
+daemon/data/*.db-wal
+daemon/workspaces/*
+!daemon/workspaces/.gitkeep
+
+# OS / Editor
+.DS_Store
+*.swp
+*.log
